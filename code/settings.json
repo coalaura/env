@@ -4,9 +4,9 @@
     "editor.acceptSuggestionOnCommitCharacter": false,
     "editor.autoClosingBrackets": "always",
     "editor.autoClosingComments": "always",
-    "editor.codeLensFontFamily": "'ComicCode Nerd Font', Consolas, 'Courier New', monospace",
+    "editor.codeLensFontFamily": "'Comic Code Variable NerdFont', 'Comic Code Variable', Consolas, 'Courier New', monospace",
     "editor.emptySelectionClipboard": false,
-    "editor.fontFamily": "'ComicCode Nerd Font', 'Comic Code', Consolas, 'Courier New', monospace",
+    "editor.fontFamily": "'Comic Code Variable NerdFont', 'Comic Code Variable', Consolas, 'Courier New', monospace",
     "editor.fontSize": 13,
     "editor.indentSize": "tabSize",
     "editor.inlineSuggest.enabled": false,
@@ -1424,5 +1424,6 @@
     "phpfmt.enable_auto_align": true,
     "redhat.telemetry.enabled": false,
     "zig.zls.enabled": "on",
-    "powershell.promptToUpdatePowerShell": false
+    "powershell.promptToUpdatePowerShell": false,
+    "githubLocalActions.dockerDesktopPath": "C:/Program Files/Docker/Docker/Docker Desktop.exe"
 }
