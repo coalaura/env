@@ -31,29 +31,29 @@ disable-occluded-render = true
 size = 15
 use-drawable-chars = false
 disable-warnings-not-found = true
-extras = [{ family = "Comic Code" }]
+extras = [{ family = "Comic Code Variable" }]
 hinting = false
 
 [fonts.regular]
-family = "ComicCode Nerd Font"
+family = "Comic Code Variable NerdFont"
 style = "Normal"
 width = "Normal"
 weight = 500
 
 [fonts.bold]
-family = "ComicCode Nerd Font"
+family = "Comic Code Variable NerdFont"
 style = "Normal"
 width = "Normal"
 weight = 800
 
 [fonts.italic]
-family = "ComicCode Nerd Font"
+family = "Comic Code Variable NerdFont"
 style = "Italic"
 width = "Normal"
 weight = 500
 
 [fonts.bold-italic]
-family = "ComicCode Nerd Font"
+family = "Comic Code Variable NerdFont"
 style = "Italic"
 width = "Normal"
 weight = 800
