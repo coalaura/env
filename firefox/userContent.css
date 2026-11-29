@@ -1,0 +1,94 @@
+@-moz-document url("about:newtab"), url("about:home") {
+	:root {
+		--border-radius-xsmall: 2px !important;
+		--border-radius-small: 4px !important;
+		--border-radius-medium: 6px !important;
+		--border-radius-large: 8px !important;
+		--border-radius-xlarge: 10px !important;
+	}
+
+	content-search-handoff-ui {
+		--content-search-handoff-ui-border-radius: var(--border-radius-large) !important;
+	}
+
+	dialog {
+		border-radius: var(--border-radius-large) !important;
+	}
+
+	.open-customization-button {
+		--button-border-radius: var(--border-radius-medium) !important;
+	}
+
+	.wallpaper-input.your-images-folder > .your-images-preview,
+	.wallpaper-input.your-images-folder.selected::after {
+		border-radius: inherit !important;
+	}
+
+	.nova-enabled .your-images-item > .your-images-preview {
+		border-radius: var(--border-radius-small) !important;
+	}
+
+	@media (forced-colors: none) and (prefers-contrast: no-preference) {
+		:root {
+			--env-glass-background: color-mix(in srgb, var(--newtab-background-color-secondary) 84%, transparent);
+			--env-glass-filter: blur(8px);
+		}
+
+		@media (prefers-reduced-transparency: reduce) {
+			:root {
+				--env-glass-background: var(--newtab-background-color-secondary);
+				--env-glass-filter: none;
+			}
+		}
+
+		content-search-handoff-ui,
+		dialog {
+			backdrop-filter: var(--env-glass-filter) !important;
+		}
+
+		content-search-handoff-ui {
+			--content-search-handoff-ui-background-color: var(--env-glass-background) !important;
+			border-radius: var(--content-search-handoff-ui-border-radius) !important;
+		}
+
+		dialog {
+			background-color: var(--env-glass-background) !important;
+			color: var(--newtab-text-primary-color) !important;
+		}
+
+		dialog.customize-menu {
+			--customize-menu-bg: var(--env-glass-background) !important;
+		}
+
+		:root[style*="--newtab-background-color:"]:not([style*="--newtab-background-color-secondary:"]) {
+			--newtab-background-color-secondary: color-mix(in srgb, var(--newtab-background-color) 90%, var(--newtab-text-primary-color)) !important;
+			--newtab-background-card: var(--newtab-background-color-secondary) !important;
+		}
+
+		:root[lwt-newtab] .wordmark {
+			--newtab-wordmark-color: var(--newtab-contextual-text-primary-color) !important;
+		}
+
+		:root[lwt-newtab],
+		:root[style*="--newtab-background-color:"] {
+			accent-color: var(--color-accent-primary) !important;
+			--color-accent-primary: color-mix(in srgb, var(--newtab-text-primary-color) 82%, var(--newtab-background-color)) !important;
+			--color-accent-primary-hover: color-mix(in srgb, var(--color-accent-primary), var(--newtab-text-primary-color)) !important;
+			--color-accent-primary-active: var(--newtab-text-primary-color) !important;
+			--color-accent-primary-selected: var(--color-accent-primary-active) !important;
+
+			--link-color: var(--color-accent-primary) !important;
+			--link-color-hover: var(--color-accent-primary-hover) !important;
+			--link-color-active: var(--color-accent-primary-active) !important;
+			--link-color-visited: var(--link-color) !important;
+
+			--button-background-color-hover: color-mix(in srgb, var(--color-accent-primary) 16%, transparent) !important;
+			--button-background-color-active: color-mix(in srgb, var(--color-accent-primary) 26%, transparent) !important;
+			--button-text-color-primary: var(--newtab-background-color) !important;
+			--text-color-accent-primary-selected: var(--newtab-background-color) !important;
+			--newtab-primary-action-background: var(--color-accent-primary) !important;
+			--newtab-primary-element-active-color: var(--color-accent-primary-active) !important;
+			--newtab-primary-element-text-color: var(--button-text-color-primary) !important;
+		}
+	}
+}

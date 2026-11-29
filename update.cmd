@@ -112,6 +112,7 @@ if exist "%FIREFOX_DIR%\" (
 		)
 
 		copy /y "firefox\userChrome.css" "%%P\chrome\userChrome.css" >nul
+		copy /y "firefox\userContent.css" "%%P\chrome\userContent.css" >nul
 		copy /y "firefox\user.js" "%%P\user.js" >nul
 	)
 )

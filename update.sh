@@ -103,6 +103,7 @@ for FIREFOX_DIR in "$HOME/.mozilla/firefox" "$HOME/.config/mozilla/firefox" "$HO
 		mkdir -p "$FIREFOX_PROFILE/chrome"
 
 		cp -f firefox/userChrome.css "$FIREFOX_PROFILE/chrome/userChrome.css"
+		cp -f firefox/userContent.css "$FIREFOX_PROFILE/chrome/userContent.css"
 		cp -f firefox/user.js "$FIREFOX_PROFILE/user.js"
 	done
 done
