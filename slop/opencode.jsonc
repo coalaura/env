@@ -1,4 +1,5 @@
 {
+  "$schema": "https://opencode.ai/config.json",
 	// "$schema": "https://opencode.ai/config.json",
 	"lsp": {
 		"gopls": {
@@ -119,8 +120,24 @@
 			"/usr/local/go/src/**": "allow"
 		}
 	},
-	"enabled_providers": [ "llama.cpp", "openai", "openrouter" ],
+	"enabled_providers": [ "llama.cpp", "openai", "openrouter", "openuncensored" ],
 	"provider": {
+		"openuncensored": {
+			"name": "OpenUncensored",
+			"npm": "@ai-sdk/openai-compatible",
+			"options": {
+				"baseURL": "https://api.openuncensored.com/v1"
+			},
+			"models": {
+				"deepseek-v4.1-flash-1017-uncensored-thinking": {
+					"name": "DeepSeek 1017 Uncensored Thinking",
+					"reasoning": true,
+					"interleaved": {
+						"field": "reasoning_content"
+					}
+				}
+			}
+		},
 		"llama.cpp": {
 			"npm": "@ai-sdk/openai-compatible",
 			"name": "LLama.cpp (local)",
@@ -323,6 +340,15 @@
 		}
 	},
 	"agent": {
+		"solo": {
+			"description": "Solo",
+			"color": "#b4befe",
+			"mode": "primary",
+			"permission": {
+				"task": "deny"
+			}
+		},
+
 		// Agent for local models, no parallel agents
 		"llama.cpp": {
 			"description": "LLama.cpp",
