@@ -33,6 +33,7 @@ use-drawable-chars = false
 disable-warnings-not-found = true
 extras = [{ family = "Comic Code Variable" }]
 hinting = false
+additional-dirs = ["/usr/local/share/fonts/c"]
 
 [fonts.regular]
 family = "Comic Code Variable NerdFont"
