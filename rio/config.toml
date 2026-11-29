@@ -12,7 +12,7 @@ program = "code"
 
 [window]
 width = 1132
-height = 640
+height = 644
 mode = "windowed"
 windows-corner-preference = "RoundSmall"
 decorations = "enabled"
