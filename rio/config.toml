@@ -11,7 +11,7 @@ blinking = false
 program = "code"
 
 [window]
-width = 1132
+width = 1131
 height = 644
 mode = "windowed"
 windows-corner-preference = "RoundSmall"
