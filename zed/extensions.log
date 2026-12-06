@@ -1,0 +1,30 @@
+Installed extensions (29):
+- AutoHotkey (autohotkey) v2.0.1
+- CSS Variables (LSP) (css-variables) v0.1.1
+- CSpell (cspell) v0.0.8
+- Catppuccin (catppuccin) v0.2.27
+- Catppuccin Icons (catppuccin-icons) v1.24.0
+- Color Highlight (color-highlight) v0.2.2
+- Dockerfile (dockerfile) v0.3.0
+- Emmet (emmet) v0.0.15
+- GLSL (glsl) v0.2.5
+- GitHub Actions (github-actions) v0.0.1
+- Go Sum Highlighting (gosum) v0.0.2
+- Gotmpl (gotmpl) v0.0.1
+- HTML (html) v0.3.2
+- HexPeek (hexpeek) v0.1.0
+- JSONL LSP (jsonl-lsp) v0.1.0
+- Java (java) v6.8.30
+- LOG (log) v0.0.7
+- LiveServer (live-server) v0.3.1
+- Lua (lua) v0.1.11
+- Markdown Image Path Completion (md-image-path-lsp) v0.1.1
+- Nginx (nginx) v0.0.3
+- PHP (php) v0.5.4
+- PowerShell (powershell) v0.4.3
+- Rainbow CSV (rainbow-csv) v1.1.0
+- SCSS & SASS (scss) v0.2.1
+- TODO Highlight (todo-highlight-language-server) v0.3.0
+- TOML (toml) v1.1.0
+- Windows Batch (windows-batch) v0.4.0
+- XML (xml) v0.2.0

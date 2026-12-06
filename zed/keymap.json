@@ -1,0 +1,129 @@
+[
+	{
+		"bindings": {
+			"ctrl-3": "command_palette::Toggle",
+			"ctrl-shift-r": "file_finder::Toggle",
+			"ctrl-h": "pane::DeploySearch",
+			"ctrl-shift-t": "project_symbols::Toggle",
+			"ctrl-f3": "outline_panel::ToggleFocus",
+			"ctrl-l": "go_to_line::Toggle",
+			"ctrl-w": "pane::CloseActiveItem",
+			"ctrl-shift-s": "workspace::SaveAll",
+			"ctrl-alt-s": "workspace::SaveAs",
+			"ctrl-alt-t": "terminal_panel::Toggle",
+			"ctrl-m": "workspace::ToggleLeftDock",
+			"ctrl-e": "tab_switcher::Toggle",
+			"ctrl-shift-w": "workspace::CloseAllItemsAndPanes",
+			"ctrl-shift-f4": "workspace::CloseAllItemsAndPanes",
+			"f12": "workspace::FocusCenterPane",
+			"ctrl-shift-[": "pane::SplitRight",
+			"ctrl-{": "pane::SplitRight",
+			"alt-left": "pane::GoBack",
+			"alt-right": "pane::GoForward",
+			"ctrl-f7": "workspace::FocusNextPart",
+			"ctrl-shift-f7": "workspace::FocusPreviousPart",
+			"f11": "debugger::Start",
+			"ctrl-f11": "task::Spawn",
+			"ctrl-alt-h": "call_hierarchy::ShowIncomingCalls",
+			"f4": "editor::GoToTypeDefinition"
+		}
+	},
+	{
+		"context": "Editor",
+		"bindings": {
+			"ctrl-left": "editor::MoveToPreviousSubwordStart",
+			"ctrl-right": "editor::MoveToNextSubwordEnd",
+			"ctrl-shift-left": "editor::SelectToPreviousSubwordStart",
+			"ctrl-shift-right": "editor::SelectToNextSubwordEnd",
+			"ctrl-shift-down": [
+				"editor::AddSelectionBelow",
+				{ "skip_soft_wrap": true }
+			],
+			"ctrl-shift-up": [
+				"editor::AddSelectionAbove",
+				{ "skip_soft_wrap": true }
+			],
+			"ctrl-shift-pagedown": null,
+			"ctrl-shift-pageup": null
+		}
+	},
+	{
+		"context": "Editor && mode == full",
+		"bindings": {
+			"ctrl-shift-c": [
+				"editor::ToggleComments",
+				{ "comment_empty_lines": false }
+			],
+			"ctrl-7": ["editor::ToggleComments", { "comment_empty_lines": false }],
+			"ctrl-shift-/": "editor::ToggleBlockComments",
+			"ctrl-?": "editor::ToggleBlockComments",
+			"alt-shift-y": "editor::ToggleSoftWrap",
+			"ctrl-alt-j": "editor::JoinLines",
+			"ctrl-o": "outline::Toggle",
+			"alt-shift-f": "editor::FormatSelections",
+			"ctrl-shift-f": "editor::Format",
+			"ctrl-alt-down": "editor::DuplicateLineDown",
+			"ctrl-alt-up": "editor::DuplicateLineUp",
+			"alt-down": "editor::MoveLineDown",
+			"alt-up": "editor::MoveLineUp",
+			"ctrl-d": "editor::DeleteLine",
+			"shift-enter": "editor::NewlineBelow",
+			"ctrl-shift-delete": "editor::DeleteToEndOfLine",
+			"alt-shift-s": "editor::ToggleCodeActions",
+			"alt-shift-r": "editor::Rename",
+			"ctrl-shift-o": "editor::OrganizeImports",
+			"ctrl-space": "editor::ShowCompletions",
+			"ctrl-.": [
+				"editor::GoToDiagnostic",
+				{ "severity": { "min": "hint", "max": "error" } }
+			],
+			"f3": "editor::GoToDefinition",
+			"ctrl-1": "editor::ToggleCodeActions",
+			"ctrl-shift-g": "editor::FindAllReferences",
+			"ctrl-shift-b": "editor::ToggleBreakpoint",
+			"ctrl-shift-x": "editor::ConvertToUpperCase",
+			"ctrl-shift-y": "editor::ConvertToLowerCase",
+			"ctrl-k": ["editor::SelectNext", { "replace_newest": true }],
+			"ctrl-shift-k": ["editor::SelectPrevious", { "replace_newest": true }],
+			"alt-shift-t": "editor::ToggleCodeActions",
+			"alt-shift-l": "editor::ToggleCodeActions",
+			"alt-shift-m": "editor::ToggleCodeActions",
+			"alt-shift-v": "editor::ToggleCodeActions",
+			"ctrl-q": null,
+			"alt-shift-up": "editor::SelectLargerSyntaxNode",
+			"ctrl-shift-d": "editor::SelectNext",
+			"ctrl-alt-shift-up": null,
+			"ctrl-alt-shift-down": null
+		}
+	},
+	{
+		"context": "Workspace && debugger_stopped",
+		"bindings": {
+			"f8": "debugger::Continue",
+			"f5": "debugger::StepInto",
+			"f7": "debugger::StepOut",
+			"f6": "debugger::StepOver"
+		}
+	},
+	{
+		"context": "Workspace && debugger_session",
+		"bindings": {
+			"ctrl-f2": "debugger::Stop"
+		}
+	},
+	{
+		"context": "debugger_stopped > Editor",
+		"bindings": {
+			"f8": "debugger::Continue",
+			"f5": "debugger::StepInto",
+			"f7": "debugger::StepOut",
+			"f6": "debugger::StepOver"
+		}
+	},
+	{
+		"context": "debugger_session > Editor",
+		"bindings": {
+			"ctrl-f2": "debugger::Stop"
+		}
+	}
+]
