@@ -1,0 +1,12 @@
+[
+	{
+		"label": "GitHub: Publish private repository",
+		"command": "gh repo create --source=. --private --remote=origin --push",
+		"cwd": "$ZED_WORKTREE_ROOT"
+	},
+	{
+		"label": "GitHub: Publish public repository",
+		"command": "gh repo create --source=. --public --remote=origin --push",
+		"cwd": "$ZED_WORKTREE_ROOT"
+	}
+]
