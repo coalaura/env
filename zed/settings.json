@@ -1,34 +1,37 @@
 {
+	"scrollbar": {
+		"show": "always"
+	},
 	"inlay_hints": {
-  "enabled": false
- },
- "diagnostics": {
-  "inline": {
-   "enabled": false
-  }
- },
- "document_symbols": "off",
- "document_folding_ranges": "on",
- "semantic_tokens": "combined",
- "proxy": "",
- "status_bar": {
-  "active_encoding_button": "enabled",
-  "line_endings_button": true
- },
- "toolbar": {
-  "code_actions": false
- },
- "buffer_line_height": "comfortable",
+		"enabled": false
+	},
+	"diagnostics": {
+		"inline": {
+			"enabled": false
+		}
+	},
+	"document_symbols": "off",
+	"document_folding_ranges": "on",
+	"semantic_tokens": "combined",
+	"proxy": "",
+	"status_bar": {
+		"active_encoding_button": "enabled",
+		"line_endings_button": true
+	},
+	"toolbar": {
+		"code_actions": false
+	},
+	"buffer_line_height": "comfortable",
 	"title_bar": {
 		"show_project_items": true,
-  "show_onboarding_banner": false,
-  "show_menus": true,
-  "show_branch_status_icon": true
+		"show_onboarding_banner": false,
+		"show_menus": true,
+		"show_branch_status_icon": true
 	},
 	"tabs": {
 		"git_status": true,
-  "show_close_button": "always",
-  "file_icons": true
+		"show_close_button": "always",
+		"file_icons": true
 	},
 	"markdown_preview": {
 		"code_font_family": "Comic Code Variable NerdFont"
@@ -69,7 +72,7 @@
 	"minimap": {
 		"show": "always"
 	},
-	"on_new_window": "empty_tab",
+	"on_new_window": "launchpad",
 	"diff_view_style": "split",
 	"project_panel": {
 		"git_status_indicator": true,
@@ -90,11 +93,11 @@
 	},
 	"terminal": {
 		"button": false,
-  "dock": "left"
+		"dock": "left"
 	},
 	"collaboration_panel": {
 		"button": false,
-  "dock": "left"
+		"dock": "left"
 	},
 	"telemetry": {
 		"diagnostics": true,
@@ -114,7 +117,7 @@
 	"scan_symlinks": "always",
 	"git": {
 		"date_format": "locale",
-  "inline_blame": {
+		"inline_blame": {
 			"enabled": true
 		},
 		"auto_fetch": {
