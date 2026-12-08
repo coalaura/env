@@ -3,6 +3,9 @@
 	"scrollbar": {
 		"show": "always"
 	},
+	"activity_bar": {
+		"icon_size": 22
+	},
 	"inlay_hints": {
 		"enabled": false
 	},
