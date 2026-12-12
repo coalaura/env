@@ -11,8 +11,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: "pages"
@@ -72,6 +70,9 @@ jobs:
           path: css/discord.min.css
 
   deploy:
+    permissions:
+      pages: write
+      id-token: write
     needs: build-css
     environment:
       name: github-pages
