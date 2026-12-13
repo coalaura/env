@@ -59,7 +59,6 @@
 			"ctrl-?": "editor::ToggleBlockComments",
 			"alt-shift-y": "editor::ToggleSoftWrap",
 			"ctrl-alt-j": "editor::JoinLines",
-			"ctrl-o": "outline::Toggle",
 			"alt-shift-f": "editor::FormatSelections",
 			"ctrl-shift-f": "editor::Format",
 			"ctrl-alt-down": "editor::DuplicateLineDown",

@@ -14,6 +14,7 @@
 			"enabled": false
 		}
 	},
+	"tab_size": 4,
 	"document_symbols": "off",
 	"document_folding_ranges": "on",
 	"semantic_tokens": "combined",
@@ -195,7 +196,6 @@
 		},
 		"Docker Compose": {
 			"hard_tabs": false,
-			"tab_size": 2,
 			"auto_indent": "syntax_aware",
 			"formatter": "prettier",
 			"prettier": {
