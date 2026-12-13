@@ -6,6 +6,7 @@ Repository-local instructions and project conventions take precedence over these
 
 - When asked to plan, brainstorm or explore ideas, keep the discussion in chat. Keep it reasonably concise, organized and readable; do not create planning files or documents unless explicitly requested.
 - Planning is discussion only: do not change code or begin implementation until explicitly asked.
+- When instructions or tasks are unclear or leave you with a question (at the start of a session), do not hesitate to ask before starting to guess the answer.
 
 ## Documentation
 
