@@ -204,10 +204,8 @@
 				"openai/gpt-6-luna",
 				"openai/gpt-6.2-sol-flex",
 				"openai/gpt-6.1-terra",
-				"x-ai/grok-4.6",
 				"xiaomi/mimo-v2.6-pro",
-				"z-ai/glm-5.3-flash",
-				"z-ai/glm-5.3"
+				"z-ai/glm-5.4"
 			],
 			"models": {
 				// Optimize providers for openweight models
@@ -236,27 +234,14 @@
 						}
 					}
 				},
-				"z-ai/glm-5.3-flash": {
-					"options": {
-						"reasoningEffort": "high",
-						"provider": {
-							"order": [
-								"fireworks",
-								"coreweave/nvfp4",
-								"together"
-							],
-							"allow_fallbacks": false
-						}
-					}
-				},
-				"z-ai/glm-5.3": {
+				"z-ai/glm-5.4": {
 					"options": {
 						"reasoningEffort": "max",
 						"provider": {
 							"order": [
-								"together",
-								"parasail/fp8",
-								"akashml/fp8"
+								"modal",
+								"friendli/zdr",
+								"nebius/fp8"
 							],
 							"allow_fallbacks": false
 						}
@@ -277,27 +262,7 @@
 				},
 
 				// Avoid retaining providers
-				"x-ai/grok-4.6": {
-					"options": {
-						"provider": {
-							"only": [
-								"xai/zdr"
-							],
-							"allow_fallbacks": false
-						}
-					}
-				},
 				"google/gemini-3.8-flash": {
-					"options": {
-						"provider": {
-							"only": [
-								"google-vertex/global"
-							],
-							"allow_fallbacks": false
-						}
-					}
-				},
-				"google/gemini-4-carbon": {
 					"options": {
 						"provider": {
 							"only": [
@@ -349,7 +314,7 @@
 			"description": "LLama.cpp",
 			"color": "#89b4fa",
 			"mode": "primary",
-			"model": "llama.cpp/qwen/qwen3.8-27b",
+			"model": "llama.cpp/local-model",
 			"permission": {
 				"task": "deny"
 			}
@@ -360,7 +325,7 @@
 			"description": "OpenAI",
 			"color": "#f9e2af",
 			"mode": "primary",
-			"model": "openai/gpt-6-astra",
+			"model": "openai/gpt-6.3-astra",
 			"reasoningEffort": "high",
 			"permission": {
 				"task": {
