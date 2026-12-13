@@ -78,7 +78,9 @@ if exist "%OPENCODE_DIR%\" (
 	robocopy "slop\skills" "%OPENCODE_DIR%\skills" /MIR >nul
 
 	:: copy configs
-	copy /y "slop\opencode.jsonc" "%OPENCODE_DIR%\opencode.jsonc" >nul
+	temple "slop\opencode.templ" -data:bool contained:false -o "%OPENCODE_DIR%\opencode.jsonc"
+	temple "slop\opencode.templ" -data:bool contained:true -o "%OPENCODE_DIR%\opencode.contain.jsonc"
+
 	copy /y "slop\tui.jsonc" "%OPENCODE_DIR%\tui.jsonc" >nul
 	copy /y "slop\dcp.jsonc" "%OPENCODE_DIR%\dcp.jsonc" >nul
 

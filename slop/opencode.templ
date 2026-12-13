@@ -109,6 +109,9 @@
 			"C:\\Program Files\\Go\\src\\**": "deny",
 			"/usr/local/go/src/**": "deny"
 		},
+		{{if .contained}}
+		"external_directory": "allow"
+		{{else}}
 		"external_directory": {
 			"~/.ssh/**": "deny",
 
@@ -117,6 +120,7 @@
 			"C:\\Program Files\\Go\\src\\**": "allow",
 			"/usr/local/go/src/**": "allow"
 		}
+		{{end}}
 	},
 	"enabled_providers": [ "llama.cpp", "openai", "openrouter", "openuncensored" ],
 	"provider": {

@@ -58,6 +58,6 @@ snapshots:
   - guest: ~/.config/opencode/dcp.jsonc
     host: ~/.config/opencode/dcp.jsonc
   - guest: ~/.config/opencode/opencode.jsonc
-    host: ~/.config/opencode/opencode.jsonc
+    host: ~/.config/opencode/opencode.contain.jsonc
   - guest: ~/.config/opencode/tui.jsonc
     host: ~/.config/opencode/tui.jsonc

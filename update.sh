@@ -69,7 +69,9 @@ if [ -d "$OPENCODE_DIR" ]; then
     rsync -a --delete "slop/skills/" "$OPENCODE_DIR/skills/"
 
     # copy configs
-    cp slop/opencode.jsonc "$OPENCODE_DIR/opencode.jsonc"
+	temple slop/opencode.templ -data:bool contained:false -o "$OPENCODE_DIR/opencode.jsonc"
+	temple slop/opencode.templ -data:bool contained:true -o "$OPENCODE_DIR/opencode.contain.jsonc"
+
     cp slop/tui.jsonc "$OPENCODE_DIR/tui.jsonc"
     cp slop/dcp.jsonc "$OPENCODE_DIR/dcp.jsonc"
 
