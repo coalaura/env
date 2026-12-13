@@ -69,12 +69,15 @@ if [ -d "$OPENCODE_DIR" ]; then
     rsync -a --delete "slop/skills/" "$OPENCODE_DIR/skills/"
 
     # copy configs
-    cp "slop/opencode.jsonc" "$OPENCODE_DIR/opencode.jsonc"
-    cp "slop/tui.jsonc" "$OPENCODE_DIR/tui.jsonc"
-    cp "slop/dcp.jsonc" "$OPENCODE_DIR/dcp.jsonc"
+    cp slop/opencode.jsonc "$OPENCODE_DIR/opencode.jsonc"
+    cp slop/tui.jsonc "$OPENCODE_DIR/tui.jsonc"
+    cp slop/dcp.jsonc "$OPENCODE_DIR/dcp.jsonc"
 
-    cp "slop/AGENTS.md" "$OPENCODE_DIR/AGENTS.md"
+    cp slop/AGENTS.md "$OPENCODE_DIR/AGENTS.md"
 fi
+
+# contain config
+cp slop/contain.yml ~/.config/contain.yml
 
 # vscode keybinds and snippets
 if [[ -d "$HOME/.config/Code/User" ]]; then

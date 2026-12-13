@@ -85,6 +85,9 @@ if exist "%OPENCODE_DIR%\" (
 	copy /y "slop\AGENTS.md" "%OPENCODE_DIR%\AGENTS.md" >nul
 )
 
+:: contain config
+copy /y "slop\contain.yml" "%USERPROFILE%\.config\contain.yml" >nul
+
 :: vscode keybinds and snippets
 if exist "%APPDATA%\Code\User" (
     echo Copying vscode config...

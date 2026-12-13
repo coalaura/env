@@ -1,0 +1,63 @@
+machine:
+  # path to the guest image directory (supports ~)
+  source: ~/.local/contain/images/alpine"
+  # amount of processors to assign to the vm
+  processors: 6
+  # amount of memory to assign to the vm (in GiB)
+  memory: 8
+  # optional single-line shell command in /workspace; shuts down the vm on exit (skipped with --shell)
+  command: opencode
+
+  login:
+    # guest console login username
+    username: root
+    # guest console login password
+    password: alpine
+
+  network:
+    # open (no IP/domain rules), isolated (IP/domain rules) or closed (no networking)
+    mode: isolated
+    # action for unmatched IPs and DNS names in isolated mode: allow or deny
+    default: allow
+    # IP addresses, CIDRs or exact domain names allowed in isolated mode
+    allow: []
+    # IP addresses, CIDRs or exact domain names blocked in isolated mode; overrides allow
+    deny: []
+    # none (or empty), or opencode to inject host credentials in isolated mode
+    credentials: opencode
+    # allow host addresses, including loopback; still subject to network rules
+    allow_loopback: false
+    # allow private and directly connected networks; still subject to network rules
+    allow_lan: false
+
+  dns:
+    # host resolver upstream: IP:port, domain:port or https://... DoH URL
+    primary: 1.1.1.1:53
+    # fallback DNS upstream; empty disables fallback
+    secondary: "[2606:4700:4700::1111]:53"
+
+# additional mounts: host, guest and optional readonly (default false)
+# guest: a direct child of /projects, ~/.config, ~/.local, ~/.local/share, ~/.local/state or ~/.local/bin
+# writable lists existing relative subdirectories exported read/write; requires readonly: true
+mounts:
+  - guest: ~/.config/opencode/plugins
+    host: ~/.config/opencode/plugins
+    readonly: true
+  - guest: ~/.config/opencode/skills
+    host: ~/.config/opencode/skills
+    readonly: true
+  - guest: ~/.config/opencode/commands
+    host: ~/.config/opencode/commands
+    readonly: true
+
+# files copied once per session: host and guest (absolute path or ~/...; guest ~ means /root)
+# replaces guest files with private (0600) copies; destinations overlapping host mounts are rejected
+snapshots:
+  - guest: ~/.config/opencode/AGENTS.md
+    host: ~/.config/opencode/AGENTS.md
+  - guest: ~/.config/opencode/dcp.jsonc
+    host: ~/.config/opencode/dcp.jsonc
+  - guest: ~/.config/opencode/opencode.jsonc
+    host: ~/.config/opencode/opencode.jsonc
+  - guest: ~/.config/opencode/tui.jsonc
+    host: ~/.config/opencode/tui.jsonc
