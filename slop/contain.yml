@@ -1,6 +1,4 @@
 machine:
-  # path to the guest image directory (supports ~)
-  source: ~/.local/contain/images/alpine"
   # amount of processors to assign to the vm
   processors: 6
   # amount of memory to assign to the vm (in GiB)
