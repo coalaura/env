@@ -36,7 +36,9 @@ Important behavior:
 - CGO linking is static by default. `link: dynamic` requires CGO.
 - `libc: auto` (the default) lets Builder select musl for static Linux CGO builds and GNU/glibc for dynamic builds. Set `libc: musl` or `libc: gnu` to pass `--musl` or `--gnu` independently of `link`; explicit choices require `os: linux` and `cgo: true`.
 - Native dependencies must match the selected libc. Zig's bundled glibc supports dynamic linking only; `link: static` with `libc: gnu` requires an external static glibc toolchain.
-- `optimization: optimize` is the default and uses `GOAMD64=v3` on amd64; use `compatible` for broad CPU compatibility.
+- `optimization: optimize` (default) targets amd64 v3 or arm64 v8.1. Use `compatible` for amd64 v1 or arm64 v8.0, or override either preset with `cpu` (e.g. `cpu: v2` on amd64).
+- `optimization: native` targets the Builder container's CPU and excludes `cpu` and cross-compilation. Prefer fixed targets for releases.
+- `aggressive: true` enables extra optimizations including ThinLTO for supported Linux CGO executables without changing the CPU target.
 - `go generate ./...` (`pace generate ./...` with `pace: true`) runs by default; set `generate: false` when it should not.
 - `package` selects an explicit Go package; `target` selects a project/build target.
 - Set `output` whenever another step needs the binary, then use `${{ steps.build.outputs.path }}`.

@@ -49,7 +49,10 @@ Use `--pace` when validating PACE directives; stock Go ignores them. Consult the
 - CGO builds for Linux and Windows are static by default; use `--dyn` when dynamic linking is required.
 - Linux CGO defaults to musl for static linking and GNU/glibc for dynamic linking. Override with `--musl` or `--gnu` (mutually exclusive, Linux CGO only); these flags do not change the link mode.
 - Native dependencies must match the selected libc. Zig's bundled glibc supports dynamic linking only; static GNU builds require an external static glibc toolchain.
-- Optimized mode is the default. On amd64 this targets `GOAMD64=v3`; use `--compat` when broad CPU compatibility matters.
+- `--opt` (default) targets amd64 v3 or arm64 v8.1. Use `--compat` for amd64 v1 or arm64 v8.0, or `--cpu <level>` to override either preset (e.g. `--cpu v2` on amd64).
+- Use `--native` only for the current host, never with `--cpu`, `--opt`, `--compat` or cross-compilation.
+- `--aggressive` enables extra optimizations including ThinLTO for supported Linux CGO executables without changing the CPU target.
+- Builder prepends `runtimefreegc,newinliner,mapsplitgroup` to `GOEXPERIMENT`. Override individual defaults with `no` prefixes or reset with `none`.
 - `go generate ./...` (`pace generate ./...` with `--pace`) runs by default. Use `--no-gen` when generation is unnecessary or when only validating existing generated sources.
 - Only `builder build` accepts another target OS and `--arch`; run, test, and benchmark operate on the host.
 - `builder test` defaults to `./...`.
