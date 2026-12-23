@@ -20,16 +20,57 @@ function usage(tokens) {
 	return tokens.input + tokens.output + tokens.cache.read + tokens.cache.write;
 }
 
-async function lastUsage(ctx, session) {
+function lastUsage(history, session) {
 	// Session totals accumulate every request, including repeated cached input.
 	if (usage(session.tokens) < settings.minTokens) {
 		return 0;
 	}
 
-	const history = await ctx.session.context({ sessionID: session.id }),
-		last = history.findLast(entry => entry.type === "assistant" && entry.tokens);
+	const last = history.findLast(entry => entry.type === "assistant" && entry.tokens);
 
 	return last ? usage(last.tokens) : 0;
+}
+
+function hasOlderTurns(messages) {
+	let turns = 0;
+
+	for (const message of messages) {
+		if (message.role === "user" && ++turns > settings.protectedTurns) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+async function prepare(ctx, event) {
+	const session = await primary(ctx, event.sessionID, event.agent);
+
+	if (!session) {
+		return;
+	}
+
+	// Skills and synthetic messages also arrive with role "user". Only
+	// count stored prompts that are present in this request's transcript.
+	const history = await ctx.session.context({ sessionID: event.sessionID }),
+		users = new Set();
+
+	for (const entry of history) {
+		if (entry.type === "user") {
+			users.add(entry.id);
+		}
+	}
+
+	if (users.size <= settings.protectedTurns) {
+		return;
+	}
+
+	const steps = groupSteps(event.messages, users);
+
+	replay(steps);
+	prune(steps);
+
+	return { steps: steps, tokens: lastUsage(history, session) };
 }
 
 function mark(step) {
@@ -37,13 +78,40 @@ function mark(step) {
 		const message = step.messages[0],
 			label = { type: "text", text: `[step:${step.ref}]\n` };
 
-		message.content = [label, ...message.content];
+		step.messages[0] = {
+			...message,
+			content: [label, ...message.content]
+		};
 	}
 
 	return {
+		id: step.id,
 		ref: step.ref,
 		eligible: step.eligible
 	};
+}
+
+async function watchSessions(ctx, offered, controller) {
+	const types = [
+		"session.status", "session.deleted", "session.archived",
+		"session.execution.succeeded", "session.execution.failed", "session.execution.interrupted",
+		"session.revert.staged", "session.revert.committed", "session.compaction.ended"
+	];
+
+	try {
+		for await (const event of ctx.event.subscribe({ types: types, signal: controller.signal })) {
+			if (event.type !== "session.status" || event.data.status.type === "idle") {
+				offered.delete(event.data.sessionID);
+			}
+		}
+	} catch (error) {
+		if (!controller.signal.aborted) {
+			console.error("Context session event stream failed:", error);
+		}
+	} finally {
+		controller.abort();
+		offered.clear();
+	}
 }
 
 export default Plugin.define({
@@ -51,7 +119,8 @@ export default Plugin.define({
 
 	async setup(ctx) {
 		// Only retain the boundaries offered for this request, never the conversation.
-		const offered = new Map();
+		const offered = new Map(),
+			controller = new AbortController();
 
 		await ctx.tool.transform(editor => {
 			editor.add({
@@ -60,7 +129,8 @@ export default Plugin.define({
 				input: input,
 				options: { codemode: false, permission: "compress" },
 				async execute(request, context) {
-					const { sessionID, agent } = context;
+					const { sessionID, agent } = context,
+						current = offered.get(sessionID);
 
 					if (!await primary(ctx, sessionID, agent)) {
 						throw new Error("Compression is disabled for subagents.");
@@ -78,7 +148,7 @@ export default Plugin.define({
 						}
 					});
 
-					const selected = range(offered.get(sessionID) ?? [], request);
+					const selected = current && current === offered.get(sessionID) && range(current, request);
 
 					if (!selected) {
 						throw new Error("Choose a contiguous range of marked steps from the current request.");
@@ -93,43 +163,59 @@ export default Plugin.define({
 			});
 		});
 
-		await ctx.session.hook("experimental.idle", event => {
-			offered.delete(event.sessionID);
-		});
-
 		for (const hook of ["context", "compaction"]) {
 			await ctx.session.hook(hook, async event => {
-				const session = await primary(ctx, event.sessionID, event.agent);
+				const sessionID = event.sessionID;
 
-				if (!session) {
+				if (controller.signal.aborted || !hasOlderTurns(event.messages)) {
+					offered.delete(sessionID);
 					delete event.tools.compress;
 
 					return;
 				}
 
-				const steps = groupSteps(event.messages);
+				// Idle or a newer request can invalidate this one while the lookups run.
+				const pending = [];
 
-				replay(steps);
-				prune(steps);
+				offered.set(sessionID, pending);
 
-				event.messages = steps.flatMap(step => step.messages);
+				try {
+					const prepared = await prepare(ctx, event);
 
-				if (hook === "compaction" || !event.tools.compress || !steps.some(step => step.eligible)) {
-					offered.delete(event.sessionID);
+					if (!prepared || offered.get(sessionID) !== pending) {
+						delete event.tools.compress;
 
-					delete event.tools.compress;
+						return;
+					}
 
-					return;
-				}
+					const { steps, tokens } = prepared;
 
-				offered.set(event.sessionID, steps.map(mark));
+					if (hook === "compaction" || !event.tools.compress || !steps.some(step => step.eligible)) {
+						delete event.tools.compress;
+					} else {
+						const reminder = guidance(steps, tokens);
 
-				const reminder = guidance(steps, await lastUsage(ctx, session));
+						if (reminder) {
+							event.system.push({ type: "text", text: reminder });
+						}
 
-				if (reminder) {
-					event.system.push({ type: "text", text: reminder });
+						offered.set(sessionID, steps.map(mark));
+					}
+
+					event.messages = steps.flatMap(step => step.messages);
+				} finally {
+					if (offered.get(sessionID) === pending) {
+						offered.delete(sessionID);
+					}
 				}
 			});
 		}
+
+		void watchSessions(ctx, offered, controller);
+
+		return () => {
+			controller.abort();
+			offered.clear();
+		};
 	}
 });

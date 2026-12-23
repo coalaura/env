@@ -4,7 +4,7 @@ machine:
   # amount of memory to assign to the vm (in GiB)
   memory: 8
   # optional single-line shell command in /workspace; shuts down the vm on exit (skipped with --shell)
-  command: opencode
+  command: "opencode --standalone"
 
   login:
     # guest console login username

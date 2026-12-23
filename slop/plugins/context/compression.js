@@ -1,4 +1,7 @@
-import { settings } from "./pruning.js";
+import { createHash } from "node:crypto";
+import { replacePart, settings } from "./pruning.js";
+
+const included = "[included above]";
 
 export const input = {
 	type: "object",
@@ -12,7 +15,7 @@ export const input = {
 };
 
 export function range(steps, request) {
-	if (typeof request?.summary !== "string" || !request.summary.trim()) {
+	if (typeof request?.summary !== "string" || !request.summary.trim() || request.summary === included) {
 		return;
 	}
 
@@ -30,14 +33,31 @@ export function range(steps, request) {
 	}
 }
 
-export function receipt(selected) {
+function description(selected) {
 	return `Compressed ${selected[0].ref} through ${selected.at(-1).ref} (${selected.length} steps).`;
+}
+
+export function receipt(selected) {
+	// Short labels and a count cannot identify a changed interior or a fork
+	// that reused a label. Bind the receipt to the ordered full message IDs.
+	const digest = createHash("sha256");
+
+	for (const step of selected) {
+		digest.update(step.id).update("\n");
+	}
+
+	return `${description(selected)} [${digest.digest("hex").slice(0, 16)}]`;
 }
 
 // Replay only successful compress calls present in this branch of history. An
 // undo or native compaction may remove the call or some of its source messages.
 export function replay(steps) {
-	for (const step of steps) {
+	const applied = new Map();
+
+	// Prefer a recent call that must keep its input if a receipt is repeated.
+	for (let index = steps.length - 1; index >= 0; index--) {
+		const step = steps[index];
+
 		if (!step.complete) {
 			continue;
 		}
@@ -47,16 +67,40 @@ export function replay(steps) {
 				continue;
 			}
 
-			const selected = range(steps, call.input);
+			const selected = range(steps, call.input),
+				last = selected?.at(-1);
 
-			if (!selected || selected.at(-1).turn >= step.turn || output.result.value !== receipt(selected)) {
+			if (!last) {
+				const previous = applied.get(output.result.value);
+
+				if (!step.protected && previous && sameRequest(previous, call.input)) {
+					hideSummary(step, call);
+				}
+
 				continue;
 			}
 
+			if (last.number >= step.number || step.turn - last.turn < settings.protectedTurns) {
+				continue;
+			}
+
+			// Older calls only recorded the range description.
+			if (output.result.value !== description(selected) && output.result.value !== receipt(selected)) {
+				continue;
+			}
+
+			applied.set(output.result.value, call.input);
+
 			for (const source of selected) {
 				source.eligible = false;
-				source.pairs = [];
-				source.messages = [];
+				source.pairs.length = 0;
+				source.messages.length = 0;
+			}
+
+			// A recent compress call already carries the summary. Leave its
+			// input intact and show the summary only there until it ages out.
+			if (step.protected) {
+				continue;
 			}
 
 			const summary = {
@@ -69,16 +113,24 @@ export function replay(steps) {
 				content: [summary]
 			});
 
-			call.input = {
-				...call.input,
-				summary: "[included above]"
-			};
+			hideSummary(step, call);
 		}
 	}
 }
 
+function sameRequest(previous, input) {
+	return previous.start === input?.start && previous.end === input.end && previous.summary === input.summary;
+}
+
+function hideSummary(step, call) {
+	replacePart(step, call, {
+		...call,
+		input: { ...call.input, summary: included }
+	});
+}
+
 export function guidance(steps, tokens) {
-	const turns = steps.findLast(step => step.turn).turn,
+	const assistants = steps.findLast(step => step.number).number,
 		lastUser = steps.findLastIndex(step => step.messages[0]?.role === "user"),
 		run = steps.length - lastUser - 1;
 
@@ -86,7 +138,7 @@ export function guidance(steps, tokens) {
 		return "Context is large. Prioritize compressing completed work before more exploration.";
 	}
 
-	const periodic = tokens >= settings.minTokens && turns % settings.reminderEvery === 0,
+	const periodic = tokens >= settings.minTokens && assistants % settings.reminderEvery === 0,
 		prolonged = run >= settings.longRun && (run - settings.longRun) % settings.reminderEvery === 0;
 
 	if (periodic || prolonged) {
