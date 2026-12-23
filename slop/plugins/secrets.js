@@ -1,3 +1,5 @@
+import { Plugin } from "@opencode/plugin";
+
 const patterns = [
 	// AI providers
 	{ name: "openrouter", prefix: 9, pattern: /\bsk-or-v1-[0-9a-f]{64}\b/gi },
@@ -188,10 +190,17 @@ function redact(value) {
 	}
 }
 
-export const SecretRedactor = async () => {
-	return {
-		"experimental.chat.messages.transform": async (_, output) => {
-			redact(output.messages);
-		},
-	}
+function redactMessages(event) {
+	redact(event.system);
+	redact(event.messages);
 }
+
+export default Plugin.define({
+	id: "coalaura.secret-redactor",
+
+	async setup(ctx) {
+		for (const hook of ["context", "compaction", "generate", "title"]) {
+			await ctx.session.hook(hook, redactMessages);
+		}
+	},
+});

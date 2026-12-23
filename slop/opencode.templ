@@ -1,4 +1,5 @@
 {
+	"$schema": "https://opencode.ai/config.json",
 	"lsp": {
 		"gopls": {
 			"command": [ "gopls" ],
@@ -45,105 +46,145 @@
 		"haskell-language-server": { "disabled": true },
 		"julials": { "disabled": true }
 	},
-	"plugin": [
-		"context-mode@2.2.4"
+	"plugins": [
+		"context-mode@2.2.24"
 	],
-	"permission": {
-		"read": {
-			"*": "allow",
-
-			"*.env": "deny",
-			"*.env.*": "deny",
-			"*.env.example": "allow",
-
-			"*/config.yml": "deny",
-			"*/config.yaml": "deny",
-			"*/config.toml": "deny",
-
-			"~/.ssh/*": "deny"
-		},
-		"bash": {
-			// block committing or pushing
-			"git commit*": "deny",
-			"git push*": "deny",
-
-			// block creating tags but allow listing
-			"git tag *": "deny",
-			"git tag": "allow",
-			"git tag --list": "allow",
-			"git tag --list *": "allow",
-			"git tag -l": "allow",
-			"git tag -l *": "allow",
-
-			// block gh tool (no PRs, etc)
-			"gh*": "deny",
-
-			// block ssh
-			"ssh*": "deny",
-			"scp*": "deny",
-			"rclone*": "deny",
-
-			// preemptively block sketchy things
-			"docker*": "deny",
-			"java*": "deny",
-			"javaw*": "deny",
-			"mkfs*": "deny",
-			"fdisk*": "deny",
-			"parted*": "deny",
-			"mount*": "deny",
-			"umount*": "deny",
-			"dd *": "deny",
-			"systemctl*": "deny",
-			"service*": "deny",
-			"shutdown*": "deny",
-			"reboot*": "deny",
-			"schtasks*": "deny",
-			"sc.exe*": "deny",
-			"reg.exe*": "deny",
-			"regedit*": "deny"
-		},
-		"edit": {
-			// Prevent modifications to Go modules and sources
-			"~/go/**": "deny",
-
-			"C:\\Program Files\\Go\\src\\**": "deny",
-			"/usr/local/go/src/**": "deny"
-		},
-		{{- if .contained}}
-		"external_directory": "allow"
-		{{- else}}
-		"external_directory": {
-			"~/.ssh/**": "deny",
-
-			"~/go/**": "allow",
-
-			"C:\\Program Files\\Go\\src\\**": "allow",
-			"/usr/local/go/src/**": "allow"
-		}
-		{{- end}}
+	"experimental": {
+		"todo": true,
+		"subagent_depth": 1
 	},
-	"enabled_providers": [ "llama.cpp", "openai", "openrouter", "openuncensored" ],
-	"provider": {
+	"permissions": [
+		// Block secret files
+		{ "action": "read", "resource": "*", "effect": "allow" },
+		{ "action": "read", "resource": "*.env", "effect": "deny" },
+		{ "action": "read", "resource": "*.env.*", "effect": "deny" },
+		{ "action": "read", "resource": "*.env.example", "effect": "allow" },
+		{ "action": "read", "resource": "config.yml", "effect": "deny" },
+		{ "action": "read", "resource": "config.yaml", "effect": "deny" },
+		{ "action": "read", "resource": "config.toml", "effect": "deny" },
+		{ "action": "read", "resource": "*/config.yml", "effect": "deny" },
+		{ "action": "read", "resource": "*/config.yaml", "effect": "deny" },
+		{ "action": "read", "resource": "*/config.toml", "effect": "deny" },
+		{ "action": "read", "resource": "~/.ssh/*", "effect": "deny" },
+
+		// Protect repository history and uncommitted changes
+		{ "action": "shell", "resource": "git commit*", "effect": "deny" },
+		{ "action": "shell", "resource": "git push*", "effect": "deny" },
+		{ "action": "shell", "resource": "git stash drop *", "effect": "deny" },
+		{ "action": "shell", "resource": "git stash clear *", "effect": "deny" },
+		{ "action": "shell", "resource": "git reset *--hard *", "effect": "ask" },
+		{ "action": "shell", "resource": "git branch *-D *", "effect": "ask" },
+		{ "action": "shell", "resource": "git rebase *", "effect": "ask" },
+		{ "action": "shell", "resource": "git clean *", "effect": "ask" },
+		{ "action": "shell", "resource": "git clean -n*", "effect": "allow" },
+		{ "action": "shell", "resource": "git clean -dn*", "effect": "allow" },
+		{ "action": "shell", "resource": "git clean --dry-run *", "effect": "allow" },
+
+		// Only allow listing tags
+		{ "action": "shell", "resource": "git tag *", "effect": "deny" },
+		{ "action": "shell", "resource": "git tag", "effect": "allow" },
+		{ "action": "shell", "resource": "git tag --list *", "effect": "allow" },
+		{ "action": "shell", "resource": "git tag -l *", "effect": "allow" },
+
+		// Block publishing and remote access
+		{ "action": "shell", "resource": "npm publish *", "effect": "deny" },
+		{ "action": "shell", "resource": "bun publish *", "effect": "deny" },
+		{ "action": "shell", "resource": "cargo publish *", "effect": "deny" },
+		{ "action": "shell", "resource": "gh*", "effect": "deny" },
+		{ "action": "shell", "resource": "ssh*", "effect": "deny" },
+		{ "action": "shell", "resource": "scp*", "effect": "deny" },
+		{ "action": "shell", "resource": "sftp*", "effect": "deny" },
+		{ "action": "shell", "resource": "rclone*", "effect": "deny" },
+
+		// Block dangerous commands
+		{ "action": "shell", "resource": "shutdown*", "effect": "deny" },
+		{ "action": "shell", "resource": "reboot*", "effect": "deny" },
+		{ "action": "shell", "resource": "schtasks*", "effect": "deny" },
+		{ "action": "shell", "resource": "sc.exe*", "effect": "deny" },
+		{ "action": "shell", "resource": "reg.exe*", "effect": "deny" },
+		{ "action": "shell", "resource": "regedit*", "effect": "deny" },
+		{ "action": "shell", "resource": "docker*", "effect": "deny" },
+
+		{{- if not .contained}}
+		// Protect the host outside the disposable VM
+		{ "action": "shell", "resource": "sudo *", "effect": "deny" },
+		{ "action": "shell", "resource": "su *", "effect": "deny" },
+		{ "action": "shell", "resource": "doas *", "effect": "deny" },
+		{ "action": "shell", "resource": "java*", "effect": "deny" },
+		{ "action": "shell", "resource": "javaw*", "effect": "deny" },
+		{ "action": "shell", "resource": "mkfs*", "effect": "deny" },
+		{ "action": "shell", "resource": "fdisk*", "effect": "deny" },
+		{ "action": "shell", "resource": "parted*", "effect": "deny" },
+		{ "action": "shell", "resource": "mount*", "effect": "deny" },
+		{ "action": "shell", "resource": "umount*", "effect": "deny" },
+		{ "action": "shell", "resource": "dd *", "effect": "deny" },
+		{ "action": "shell", "resource": "systemctl*", "effect": "deny" },
+		{ "action": "shell", "resource": "service*", "effect": "deny" },
+		{ "action": "shell", "resource": "kill *", "effect": "ask" },
+		{ "action": "shell", "resource": "killall *", "effect": "ask" },
+		{ "action": "shell", "resource": "pkill *", "effect": "ask" },
+
+		// System package managers
+		{ "action": "shell", "resource": "apk *", "effect": "ask" },
+		{ "action": "shell", "resource": "apt *", "effect": "ask" },
+		{ "action": "shell", "resource": "apt-get *", "effect": "ask" },
+		{ "action": "shell", "resource": "pacman *", "effect": "ask" },
+		{ "action": "shell", "resource": "dnf *", "effect": "ask" },
+		{ "action": "shell", "resource": "yum *", "effect": "ask" },
+		{ "action": "shell", "resource": "zypper *", "effect": "ask" },
+		{ "action": "shell", "resource": "brew *", "effect": "ask" },
+		{ "action": "shell", "resource": "winget *", "effect": "ask" },
+		{ "action": "shell", "resource": "choco *", "effect": "ask" },
+		{ "action": "shell", "resource": "scoop *", "effect": "ask" },
+		{{- end}}
+
+		// Block editing go source
+		{ "action": "edit", "resource": "~/go/**", "effect": "deny" },
+		{ "action": "edit", "resource": "C:/Program Files/Go/src/**", "effect": "deny" },
+		{ "action": "edit", "resource": "/usr/local/go/src/**", "effect": "deny" },
+
+		// Block external directories
+		{{- if .contained}}
+		{ "action": "external_directory", "resource": "*", "effect": "allow" }
+		{{- else}}
+		{ "action": "external_directory", "resource": "*", "effect": "ask" },
+		{ "action": "external_directory", "resource": "~/.ssh", "effect": "deny" },
+		{ "action": "external_directory", "resource": "~/.ssh/**", "effect": "deny" },
+		{ "action": "external_directory", "resource": "~/go/**", "effect": "allow" },
+		{ "action": "external_directory", "resource": "C:/Program Files/Go/src/**", "effect": "allow" },
+		{ "action": "external_directory", "resource": "/usr/local/go/src/**", "effect": "allow" }
+		{{- end}}
+	],
+	"policies": [
+		{ "action": "provider.use", "resource": "*", "effect": "deny" },
+		{ "action": "provider.use", "resource": "llama.cpp", "effect": "allow" },
+		{ "action": "provider.use", "resource": "openai", "effect": "allow" },
+		{ "action": "provider.use", "resource": "openrouter", "effect": "allow" },
+		{ "action": "provider.use", "resource": "openuncensored", "effect": "allow" }
+	],
+	"providers": {
 		"openuncensored": {
 			"name": "OpenUncensored",
-			"npm": "@ai-sdk/openai-compatible",
-			"options": {
+			"package": "@opencode/ai/providers/openai-compatible",
+			"settings": {
 				"baseURL": "https://api.openuncensored.com/v1"
 			},
 			"models": {
 				"deepseek-v4.1-flash-1017-uncensored-thinking": {
 					"name": "DeepSeek 1017 Uncensored Thinking",
-					"reasoning": true,
-					"interleaved": {
-						"field": "reasoning_content"
+					"capabilities": {
+						"reasoning": { "supported": true }
+					},
+					"compatibility": {
+						"reasoningField": "reasoning_content"
 					}
 				}
 			}
 		},
 		"llama.cpp": {
-			"npm": "@ai-sdk/openai-compatible",
+			"package": "@opencode/ai/providers/openai-compatible",
 			"name": "LLama.cpp (local)",
-			"options": {
+			"settings": {
 				"baseURL": "http://localhost:1234/v1"
 			},
 			"models": {
@@ -157,61 +198,48 @@
 			}
 		},
 		"openai": {
-			"whitelist": [
-				"gpt-6-astra",
-				"gpt-6.3-astra",
-				"gpt-6-luna",
-				"gpt-6.1-terra",
-				"gpt-6.2-sol"
-			],
 			"models": {
 				// Set default reasoning efforts
 				"gpt-6-astra": {
-					"options": {
+					"settings": {
 						"reasoningEffort": "high"
 					}
 				},
 				"gpt-6.3-astra": {
-					"options": {
+					"settings": {
 						"reasoningEffort": "high"
 					}
 				},
 				"gpt-6-luna": {
-					"options": {
+					"settings": {
 						"reasoningEffort": "high"
 					}
 				},
 				"gpt-6.1-terra": {
-					"options": {
+					"settings": {
 						"reasoningEffort": "high"
 					}
 				},
 				"gpt-6.2-sol": {
-					"options": {
+					"settings": {
 						"reasoningEffort": "high"
 					}
 				}
 			}
 		},
 		"openrouter": {
-			"whitelist": [
-				"deepseek/deepseek-v4.1-flash-1017",
-				"google/gemini-3.8-flash",
-				"google/gemini-4-carbon",
-				"google/gemini-4-neon",
-				"inception/mercury-3",
-				"moonshotai/kimi-k3.1-pro",
-				"openai/gpt-6-luna",
-				"openai/gpt-6.2-sol-flex",
-				"openai/gpt-6.1-terra",
-				"xiaomi/mimo-v2.6-pro",
-				"z-ai/glm-5.4"
-			],
 			"models": {
+				"google/gemini-4-carbon": {},
+				"inception/mercury-3": {},
+				"openai/gpt-6-luna": {},
+				"openai/gpt-6.1-terra": {},
+
 				// Optimize providers for openweight models
 				"deepseek/deepseek-v4.1-flash-1017": {
-					"options": {
-						"reasoningEffort": "high",
+					"settings": {
+						"reasoning": { "effort": "high" }
+					},
+					"body": {
 						"provider": {
 							"order": [
 								"coreweave/fp8",
@@ -224,8 +252,10 @@
 					}
 				},
 				"xiaomi/mimo-v2.6-pro": {
-					"options": {
-						"reasoningEffort": "high",
+					"settings": {
+						"reasoning": { "effort": "high" }
+					},
+					"body": {
 						"provider": {
 							"order": [
 								"deepinfra/fp8"
@@ -235,8 +265,10 @@
 					}
 				},
 				"z-ai/glm-5.4": {
-					"options": {
-						"reasoningEffort": "max",
+					"settings": {
+						"reasoning": { "effort": "max" }
+					},
+					"body": {
 						"provider": {
 							"order": [
 								"modal",
@@ -248,8 +280,10 @@
 					}
 				},
 				"moonshotai/kimi-k3.1-pro": {
-					"options": {
-						"reasoningEffort": "max",
+					"settings": {
+						"reasoning": { "effort": "max" }
+					},
+					"body": {
 						"provider": {
 							"order": [
 								"nebius/fp4",
@@ -263,7 +297,7 @@
 
 				// Avoid retaining providers
 				"google/gemini-3.8-flash": {
-					"options": {
+					"body": {
 						"provider": {
 							"only": [
 								"google-vertex/global"
@@ -273,7 +307,7 @@
 					}
 				},
 				"google/gemini-4-neon": {
-					"options": {
+					"body": {
 						"provider": {
 							"only": [
 								"google-vertex/global"
@@ -285,9 +319,9 @@
 
 				// OpenAI flex models
 				"openai/gpt-6.2-sol-flex": {
-					"id": "openai/gpt-6.2-sol",
+					"modelID": "openai/gpt-6.2-sol",
 					"name": "GPT-6.2 Sol (Flex)",
-					"options": {
+					"body": {
 						"provider": {
 							"order": [
 								"openai/flex"
@@ -299,14 +333,14 @@
 			}
 		}
 	},
-	"agent": {
+	"agents": {
 		"solo": {
 			"description": "Solo",
 			"color": "#b4befe",
 			"mode": "primary",
-			"permission": {
-				"task": "deny"
-			}
+			"permissions": [
+				{ "action": "subagent", "resource": "*", "effect": "deny" }
+			]
 		},
 
 		// Agent for local models, no parallel agents
@@ -315,9 +349,9 @@
 			"color": "#89b4fa",
 			"mode": "primary",
 			"model": "llama.cpp/local-model",
-			"permission": {
-				"task": "deny"
-			}
+			"permissions": [
+				{ "action": "subagent", "resource": "*", "effect": "deny" }
+			]
 		},
 
 		// OpenAI agent, only calls OpenAI subagents
@@ -326,34 +360,28 @@
 			"color": "#f9e2af",
 			"mode": "primary",
 			"model": "openai/gpt-6.3-astra",
-			"reasoningEffort": "high",
-			"permission": {
-				"task": {
-					"*": "deny",
-					"openai-*": "allow"
-				}
-			}
+			"permissions": [
+				{ "action": "subagent", "resource": "*", "effect": "deny" },
+				{ "action": "subagent", "resource": "openai-*", "effect": "allow" }
+			]
 		},
 
 		"openai-explore": {
 			"mode": "subagent",
 			"color": "#fab387",
 			"model": "openai/gpt-6.1-terra",
-			"reasoningEffort": "high",
 			"description": "Explore and understand the codebase. Use for research, tracing behavior and tasks requiring reliable reasoning."
 		},
 		"openai-general": {
 			"mode": "subagent",
 			"color": "#f9e2af",
 			"model": "openai/gpt-6.2-sol",
-			"reasoningEffort": "high",
 			"description": "Bounded delegated work suited to a capable secondary model: frontend changes, small fixes, routine refactors, research and self-contained implementation tasks. Prefer the primary model for substantial Go/backend, architectural, security-sensitive or high-impact work."
 		},
 		"openai-quick": {
 			"mode": "subagent",
 			"color": "#f5e0dc",
 			"model": "openai/gpt-6-luna",
-			"reasoningEffort": "high",
 			"description": "Cheap, fast retrieval and mechanical work. Use for locating files, symbols and references, gathering simple facts and other low-risk tasks that do not need deep reasoning."
 		},
 
@@ -363,13 +391,10 @@
 			"color": "#f38ba8",
 			"mode": "primary",
 			"model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
-
-			"permission": {
-				"task": {
-					"*": "deny",
-					"router-*": "allow"
-				}
-			}
+			"permissions": [
+				{ "action": "subagent", "resource": "*", "effect": "deny" },
+				{ "action": "subagent", "resource": "router-*", "effect": "allow" }
+			]
 		},
 
 		"router-explore": {
@@ -406,7 +431,7 @@
 		},
 
 		"scout": {
-			"disable": true
+			"disabled": true
 		}
 	},
 	"default_agent": "openai",

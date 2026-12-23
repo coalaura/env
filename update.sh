@@ -52,12 +52,13 @@ if [ -d "$OPENCODE_DIR" ]; then
 
     # non jsonc/json
     rm -f "$OPENCODE_DIR/opencode.json"
-    rm -f "$OPENCODE_DIR/tui.json"
-    rm -f "$OPENCODE_DIR/dcp.json"
-
-    # not yet v2
-    rm -f "$OPENCODE_DIR/cli.json"
     rm -f "$OPENCODE_DIR/cli.jsonc"
+
+    # old v1 configs
+    rm -f "$OPENCODE_DIR/tui.json"
+    rm -f "$OPENCODE_DIR/tui.jsonc"
+    rm -f "$OPENCODE_DIR/dcp.json"
+    rm -f "$OPENCODE_DIR/dcp.jsonc"
 
     # cleanly copy commands
     rsync -a --delete "slop/commands/" "$OPENCODE_DIR/commands/"
@@ -69,11 +70,10 @@ if [ -d "$OPENCODE_DIR" ]; then
     rsync -a --delete "slop/skills/" "$OPENCODE_DIR/skills/"
 
     # copy configs
-	temple slop/opencode.templ -data:bool contained:false -o "$OPENCODE_DIR/opencode.jsonc"
-	temple slop/opencode.templ -data:bool contained:true -o "$OPENCODE_DIR/opencode.contain.jsonc"
+	temple slop/opencode.templ -d:b contained:false -o "$OPENCODE_DIR/opencode.jsonc"
+	temple slop/opencode.templ -d:b contained:true -o "$OPENCODE_DIR/opencode.contain.jsonc"
 
-    cp slop/tui.jsonc "$OPENCODE_DIR/tui.jsonc"
-    cp slop/dcp.jsonc "$OPENCODE_DIR/dcp.jsonc"
+    cp slop/cli.json "$OPENCODE_DIR/cli.json"
 
     cp slop/AGENTS.md "$OPENCODE_DIR/AGENTS.md"
 fi

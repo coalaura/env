@@ -2,23 +2,25 @@ import { Plugin } from "@opencode/plugin";
 
 const allowedModels = {
 	openai: new Set([
-		"gpt-5.6-luna",
-		"gpt-5.6-sol",
-		"gpt-5.6-terra",
 		"gpt-6-astra",
+		"gpt-6.3-astra",
+		"gpt-6-luna",
+		"gpt-6.1-terra",
+		"gpt-6.2-sol",
 	]),
 
 	openrouter: new Set([
-		"deepseek/deepseek-v4.1-flash",
+		"deepseek/deepseek-v4.1-flash-1017",
 		"google/gemini-3.8-flash",
-		"inception/mercury-2.5-preview",
-		"openai/gpt-5.6-luna",
-		"openai/gpt-5.6-sol-flex",
-		"openai/gpt-5.6-terra",
-		"openai/gpt-6-astra-flex",
-		"x-ai/grok-4.6",
-		"z-ai/glm-5.3-flash",
-		"z-ai/glm-5.3",
+		"google/gemini-4-carbon",
+		"google/gemini-4-neon",
+		"inception/mercury-3",
+		"moonshotai/kimi-k3.1-pro",
+		"openai/gpt-6-luna",
+		"openai/gpt-6.2-sol-flex",
+		"openai/gpt-6.1-terra",
+		"xiaomi/mimo-v2.6-pro",
+		"z-ai/glm-5.4",
 	]),
 };
 
@@ -34,6 +36,6 @@ export default Plugin.define({
 					editor.remove(model.providerID, model.id);
 				}
 			}
-		})
+		});
 	},
 });

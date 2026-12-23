@@ -53,9 +53,7 @@ mounts:
 snapshots:
   - guest: ~/.config/opencode/AGENTS.md
     host: ~/.config/opencode/AGENTS.md
-  - guest: ~/.config/opencode/dcp.jsonc
-    host: ~/.config/opencode/dcp.jsonc
+  - guest: ~/.config/opencode/cli.json
+    host: ~/.config/opencode/cli.json
   - guest: ~/.config/opencode/opencode.jsonc
     host: ~/.config/opencode/opencode.contain.jsonc
-  - guest: ~/.config/opencode/tui.jsonc
-    host: ~/.config/opencode/tui.jsonc

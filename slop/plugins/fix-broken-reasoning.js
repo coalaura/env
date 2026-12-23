@@ -1,25 +1,23 @@
-function rejectedItem(error) {
-	const data = error?.data;
+import { Plugin } from "@opencode/plugin";
 
-	if (!data) {
-		return;
-	}
+function rejectedItem(error) {
+	const response = error.response?.body;
 
 	let detail;
 
-	if (typeof data.responseBody === "string") {
+	if (response) {
 		try {
-			const body = JSON.parse(data.responseBody);
+			const body = JSON.parse(response);
 
 			detail = body?.error ?? body;
 		} catch {
 			detail = {
-				message: data.responseBody
+				message: response
 			};
 		}
 	}
 
-	for (const message of [detail?.message, data.message]) {
+	for (const message of [detail?.message, error.message]) {
 		if (typeof message !== "string") {
 			continue;
 		}
@@ -37,7 +35,7 @@ function rejectedItem(error) {
 		if (blob) {
 			return {
 				start: blob[1],
-				end: blob[2]
+				end: blob[2] ?? ""
 			};
 		}
 	}
@@ -53,115 +51,103 @@ function matches(rejection, item) {
 		: blob === rejection.start);
 }
 
-export const RecoverEncryptedReasoning = async () => ({
-	"experimental.chat.messages.transform": async (_input, { messages }) => {
-		const activeModel = messages.findLast(message => message.info.role === "user")?.info.model,
-			failures = [];
+function failureKey(event) {
+	return `${event.sessionID}/${event.model.providerID}/${event.model.id}`;
+}
 
-		for (const [index, { info }] of messages.entries()) {
-			if (info.role !== "assistant") {
-				continue;
-			}
+function filterReasoning(messages, failures) {
+	const items = [];
 
-			if (activeModel && (info.modelID !== activeModel.modelID || info.providerID !== activeModel.providerID)) {
-				continue;
-			}
-
-			const rejection = rejectedItem(info.error)
-
-			if (rejection) {
-				failures.push({
-					index: index,
-					info: info,
-					rejection: rejection
-				});
-			}
+	for (const message of messages) {
+		if (message.role !== "assistant") {
+			continue;
 		}
 
-		if (!failures.length) {
-			return;
-		}
+		// One Responses reasoning item can span several summary parts.
+		const groups = new Map();
 
-		const items = [];
-
-		for (const [index, { info, parts }] of messages.entries()) {
-			if (info.role !== "assistant") {
+		for (const part of message.content) {
+			if (part.type !== "reasoning") {
 				continue;
 			}
 
-			if (info.error) {
-				// V1 can replay a partially completed, interrupted assistant turn.
-				if (info.error.name !== "MessageAbortedError") {
-					continue;
-				}
+			const metadata = part.native ?? part.providerMetadata,
+				meta = metadata?.openai ?? metadata?.azure;
 
-				if (!parts.some(part => part.type !== "step-start" && part.type !== "reasoning")) {
-					continue;
-				}
+			if (!meta) {
+				continue;
 			}
 
-			// One Responses reasoning item can span several OpenCode summary parts.
-			const groups = new Map()
+			const key = meta.itemId || part;
+			let item = groups.get(key);
 
-			for (const part of parts) {
-				if (part.type !== "reasoning") {
-					continue;
-				}
+			if (!item) {
+				item = {
+					id: meta.itemId,
+					blobs: [],
+					parts: []
+				};
 
-				const meta = part.metadata?.openai ?? part.metadata?.azure;
-
-				if (!meta) {
-					continue;
-				}
-
-				const key = meta.itemId || part;
-
-				let item = groups.get(key);
-
-				if (!item) {
-					item = {
-						id: meta.itemId,
-						index: index,
-						info: info,
-						blobs: [],
-						parts: []
-					};
-
-					groups.set(key, item);
-				}
-
-				item.parts.push(part);
-
-				if (typeof meta.reasoningEncryptedContent === "string") {
-					item.blobs.push(meta.reasoningEncryptedContent);
-				}
-			}
-
-			for (const item of groups.values()) {
+				groups.set(key, item);
 				items.push(item);
 			}
+
+			item.parts.push(part);
+
+			if (typeof meta.reasoningEncryptedContent === "string") {
+				item.blobs.push(meta.reasoningEncryptedContent);
+			}
 		}
+	}
 
-		const omit = new Set();
+	const omit = new Set();
 
-		for (const { index, info, rejection } of failures) {
-			const candidates = items.filter(item => item.index < index && item.info.sessionID === info.sessionID && item.info.providerID === info.providerID && item.info.modelID === info.modelID && matches(rejection, item));
+	for (const rejection of failures) {
+		const candidates = items.filter(item => matches(rejection, item));
 
-			if (candidates.length === 1) {
-				for (const part of candidates[0].parts) {
-					omit.add(part);
+		if (candidates.length === 1) {
+			for (const part of candidates[0].parts) {
+				omit.add(part);
+			}
+		}
+	}
+
+	for (const message of messages) {
+		if (message.role === "assistant" && message.content.some(part => omit.has(part))) {
+			message.content = message.content.filter(part => !omit.has(part));
+		}
+	}
+}
+
+export default Plugin.define({
+	id: "coalaura.recover-encrypted-reasoning",
+
+	async setup(ctx) {
+		// V2 exposes failures separately from the outgoing messages.
+		await ctx.session.hook("retry", async event => {
+			const rejection = rejectedItem(event.error);
+
+			if (!rejection) {
+				return;
+			}
+
+			const key = failureKey(event),
+				failures = await ctx.storage.get(key) ?? [];
+
+			if (!failures.some(item => item.id === rejection.id && item.start === rejection.start && item.end === rejection.end)) {
+				failures.push(rejection);
+				await ctx.storage.set(key, failures);
+			}
+		});
+
+		for (const hook of ["context", "compaction", "generate", "title"]) {
+			await ctx.session.hook(hook, async event => {
+				const failures = await ctx.storage.get(failureKey(event));
+
+				if (failures) {
+					filterReasoning(event.messages, failures);
 				}
-			}
-		}
-
-		if (!omit.size) {
-			return;
-		}
-
-		for (const message of messages) {
-			if (message.parts.some(part => omit.has(part))) {
-				message.parts = message.parts.filter(part => !omit.has(part));
-			}
+			});
 		}
 	}
 });

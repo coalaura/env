@@ -61,12 +61,13 @@ if exist "%OPENCODE_DIR%\" (
 
 	:: non jsonc/json
 	del /f /q "%OPENCODE_DIR%\opencode.json" >nul 2>&1
-	del /f /q "%OPENCODE_DIR%\tui.json" >nul 2>&1
-	del /f /q "%OPENCODE_DIR%\dcp.json" >nul 2>&1
-
-	:: not yet v2
-	del /f /q "%OPENCODE_DIR%\cli.json" >nul 2>&1
 	del /f /q "%OPENCODE_DIR%\cli.jsonc" >nul 2>&1
+
+	:: old v1 configs
+	del /f /q "%OPENCODE_DIR%\tui.json" >nul 2>&1
+	del /f /q "%OPENCODE_DIR%\tui.jsonc" >nul 2>&1
+	del /f /q "%OPENCODE_DIR%\dcp.json" >nul 2>&1
+	del /f /q "%OPENCODE_DIR%\dcp.jsonc" >nul 2>&1
 
 	:: cleanly copy commands
 	robocopy "slop\commands" "%OPENCODE_DIR%\commands" /MIR >nul
@@ -78,11 +79,10 @@ if exist "%OPENCODE_DIR%\" (
 	robocopy "slop\skills" "%OPENCODE_DIR%\skills" /MIR >nul
 
 	:: copy configs
-	temple "slop\opencode.templ" -data:bool contained:false -o "%OPENCODE_DIR%\opencode.jsonc"
-	temple "slop\opencode.templ" -data:bool contained:true -o "%OPENCODE_DIR%\opencode.contain.jsonc"
+	temple "slop\opencode.templ" -d:b contained:false -o "%OPENCODE_DIR%\opencode.jsonc"
+	temple "slop\opencode.templ" -d:b contained:true -o "%OPENCODE_DIR%\opencode.contain.jsonc"
 
-	copy /y "slop\tui.jsonc" "%OPENCODE_DIR%\tui.jsonc" >nul
-	copy /y "slop\dcp.jsonc" "%OPENCODE_DIR%\dcp.jsonc" >nul
+	copy /y "slop\cli.json" "%OPENCODE_DIR%\cli.json" >nul
 
 	copy /y "slop\AGENTS.md" "%OPENCODE_DIR%\AGENTS.md" >nul
 )
