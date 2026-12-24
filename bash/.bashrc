@@ -2349,6 +2349,7 @@ alias ..='cd ..'
 alias ...='cd ../..'
 alias home='cd ~'
 alias cls='clear'
+alias opencode='opencode --standalone'
 
 # easy journal usage
 alias journal='journalctl --no-pager -o cat -n 100 -u'
