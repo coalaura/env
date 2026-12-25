@@ -1,4 +1,5 @@
 import { Plugin } from "@opencode/plugin";
+import { requiredProvider } from "./providers.js";
 
 const allowedModels = {
 	openai: new Set([
@@ -23,20 +24,6 @@ const allowedModels = {
 		"z-ai/glm-5.4",
 	]),
 };
-
-function requiredProvider(agent) {
-	if (agent === "openai" || agent.startsWith("openai-")) {
-		return "openai";
-	}
-
-	if (agent === "openrouter" || agent.startsWith("router-")) {
-		return "openrouter";
-	}
-
-	if (agent === "llama.cpp") {
-		return "llama.cpp";
-	}
-}
 
 async function sessionAgent(ctx, sessionID) {
 	const session = await ctx.session.get({ sessionID: sessionID });
