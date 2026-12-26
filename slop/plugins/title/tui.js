@@ -50,7 +50,7 @@ function terminalTitle(context) {
 	if (route.type !== "session") {
 		const page = route.type === "home" ? "Home" : label(route.name);
 
-		return `-- ${projectName(context)} | ${page}`;
+		return `${projectName(context)} | ${page}`;
 	}
 
 	const sessions = context.data.session,
