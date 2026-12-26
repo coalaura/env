@@ -1,0 +1,7 @@
+{
+	"name": "terminal-title",
+	"type": "module",
+	"exports": {
+		"./tui": "./tui.js"
+	}
+}

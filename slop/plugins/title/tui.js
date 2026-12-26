@@ -19,26 +19,51 @@ function projectName(context, session) {
 	return label(project?.name) || folderName(root) || folderName(location.directory) || "OpenCode";
 }
 
+function statusIcon(sessions, session) {
+	if (sessions.permission.list(session.id)?.length) {
+		return "!";
+	}
+
+	if (sessions.form.list(session.id, session.location)?.length) {
+		return "?";
+	}
+
+	if (sessions.status(session.id) === "running") {
+		return "»";
+	}
+
+	switch (session.outcome) {
+		case "succeeded":
+			return "+";
+		case "failed":
+			return "×";
+		case "interrupted":
+			return "■";
+		default:
+			return "·";
+	}
+}
+
 function terminalTitle(context) {
 	const route = context.ui.router.current();
 
 	if (route.type !== "session") {
 		const page = route.type === "home" ? "Home" : label(route.name);
 
-		return `[Idle] ${projectName(context)} | ${page}`;
+		return `· ${projectName(context)} | ${page}`;
 	}
 
 	const sessions = context.data.session,
-		session = sessions.get(route.sessionID),
-		status = sessions.status(route.sessionID) === "running" ? "Busy" : "Idle";
+		session = sessions.get(route.sessionID);
 
 	if (!session) {
-		return `[${status}] OpenCode | Loading\u2026`;
+		return `… ${projectName(context)}`;
 	}
 
-	const title = label(session.title) || (session.parentID ? "Child session" : "New session");
+	const icon = statusIcon(sessions, session),
+		title = label(session.title) || (session.parentID ? "Child session" : "New session");
 
-	return `[${status}] ${projectName(context, session)} | ${title}`;
+	return `${icon} ${projectName(context, session)} | ${title}`;
 }
 
 function writeTitle(renderer, title) {
