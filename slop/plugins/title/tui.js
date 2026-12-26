@@ -21,26 +21,26 @@ function projectName(context, session) {
 
 function statusIcon(sessions, session) {
 	if (sessions.permission.list(session.id)?.length) {
-		return "!";
+		return "!?";
 	}
 
 	if (sessions.form.list(session.id, session.location)?.length) {
-		return "?";
+		return "??";
 	}
 
 	if (sessions.status(session.id) === "running") {
-		return "»";
+		return ">>";
 	}
 
 	switch (session.outcome) {
 		case "succeeded":
-			return "+";
+			return "++";
 		case "failed":
-			return "×";
+			return "!!";
 		case "interrupted":
-			return "■";
+			return "||";
 		default:
-			return "·";
+			return "--";
 	}
 }
 
@@ -50,14 +50,14 @@ function terminalTitle(context) {
 	if (route.type !== "session") {
 		const page = route.type === "home" ? "Home" : label(route.name);
 
-		return `· ${projectName(context)} | ${page}`;
+		return `-- ${projectName(context)} | ${page}`;
 	}
 
 	const sessions = context.data.session,
 		session = sessions.get(route.sessionID);
 
 	if (!session) {
-		return `… ${projectName(context)}`;
+		return `.. ${projectName(context)}`;
 	}
 
 	const icon = statusIcon(sessions, session),
