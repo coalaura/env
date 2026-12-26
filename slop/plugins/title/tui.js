@@ -29,7 +29,7 @@ function statusIcon(sessions, session) {
 	}
 
 	if (sessions.status(session.id) === "running") {
-		return ">>";
+		return "~~";
 	}
 
 	switch (session.outcome) {
@@ -40,7 +40,7 @@ function statusIcon(sessions, session) {
 		case "interrupted":
 			return "||";
 		default:
-			return "--";
+			return "";
 	}
 }
 
@@ -63,7 +63,7 @@ function terminalTitle(context) {
 	const icon = statusIcon(sessions, session),
 		title = label(session.title) || (session.parentID ? "Child session" : "New session");
 
-	return `${icon} ${projectName(context, session)} | ${title}`;
+	return `${icon ? `${icon} ` : ""}${projectName(context, session)} | ${title}`;
 }
 
 function writeTitle(renderer, title) {
