@@ -75,7 +75,7 @@ function writeTitle(renderer, title) {
 }
 
 export default Plugin.define({
-	id: "terminal-title",
+	id: "coalaura.title",
 	setup(context) {
 		const { renderer } = context;
 
