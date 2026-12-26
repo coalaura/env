@@ -21,24 +21,24 @@ function projectName(context, session) {
 
 function statusIcon(sessions, session) {
 	if (sessions.permission.list(session.id)?.length) {
-		return "!?";
+		return "[!]";
 	}
 
 	if (sessions.form.list(session.id, session.location)?.length) {
-		return "??";
+		return "[?]";
 	}
 
 	if (sessions.status(session.id) === "running") {
-		return "~~";
+		return "[>]";
 	}
 
 	switch (session.outcome) {
 		case "succeeded":
-			return "++";
+			return "[OK]";
 		case "failed":
-			return "!!";
+			return "[X]";
 		case "interrupted":
-			return "||";
+			return "[-]";
 		default:
 			return "";
 	}
