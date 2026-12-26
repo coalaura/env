@@ -74,8 +74,8 @@ Unless different credentials or chains are explicitly requested, use:
     key: ${{ secrets.COALAURA_PFX }}
     passphrase: ${{ secrets.COALAURA_PFX_PASSWORD }}
     chain: |
-      https://wiese2.org/pki/issuing.pem
-      https://wiese2.org/pki/root.pem
+      https://pki.wiese2.org/issuing.pem
+      https://pki.wiese2.org/root.pem
 ```
 
 `key` is a base64-encoded PEM, PFX, or P12. `key-file` may be used instead, but never supply both.
