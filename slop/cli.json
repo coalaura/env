@@ -4,13 +4,10 @@
 		"name": "catppuccin",
 		"mode": "system"
 	},
-	"keybinds": {
-		"prompt.paste": {
-			"key": "ctrl+v",
-			"preventDefault": false
-		}
-	},
 	"tabs": {
 		"enabled": false
+	},
+	"terminal": {
+		"title": false
 	}
 }
