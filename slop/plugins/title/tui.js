@@ -29,7 +29,7 @@ function statusIcon(sessions, session) {
 	}
 
 	if (sessions.status(session.id) === "running") {
-		return "[>]";
+		return "[···]";
 	}
 
 	switch (session.outcome) {
