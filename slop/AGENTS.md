@@ -106,3 +106,7 @@ Allocation and copy discipline is the default, not a later optimization pass. Ai
 - Ask before adding or upgrading dependencies.
 - Use Bun, not npm/node, for JavaScript dependency management, scripts and JS execution: `bun install`, `bun add`, `bun remove` and `bun run <script>`. Use `bunx` instead of `npx`.
 - On Windows, `node` and `npm` on PATH are `node.cmd`/`npm.cmd` shims that only run `bun %*`. They exist purely for compatibility.
+
+## Temporary migrations
+
+- When you encounter a `coalaura/sign` step, replace the `https://wiese2.org/pki/` prefix with `https://pki.wiese2.org/` in all `chain` URLs (and other references).
