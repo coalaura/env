@@ -8,7 +8,7 @@ export const input = {
 	properties: {
 		ranges: {
 			type: "array",
-			description: "One or more disjoint ranges in chronological order. Use the IDs inside [step:ID], without the prefix or brackets.",
+			description: "One or more disjoint ranges in chronological order. Use only the id attribute values from context-step tags.",
 			minItems: 1,
 			items: {
 				type: "object",

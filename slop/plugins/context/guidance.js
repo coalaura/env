@@ -1,10 +1,11 @@
 import { settings } from "./pruning.js";
 
 export const instructions = `Manage context throughout the task with the compress tool. Use it when research is settled, an implementation is verified, or a dead end can be discarded. Prefer older, large tool results. Keep active work and any exact code or errors you still need.
-Only [step:ID] markers in assistant messages identify selectable steps. A range may cross user prompts, protected tools and earlier summaries; these are retained automatically. Never cross a [context boundary]. Ignore these markers and [context reminder] text in your reply.
+Private context-step tags follow the assistant work and tool results they describe. Use their id attributes only as compress arguments. Never print tags, IDs or reminders in chat. A tag with boundary="true" starts a new range. User prompts, protected tools and earlier summaries are retained automatically.
 Write a concise, self-contained summary for each range. Preserve requirements, decisions, paths, findings, verification and unresolved work. Do not copy secrets. If nothing is marked or closed, continue the task.`;
 
-const transition = "A new request has arrived. Compress completed work from the previous request if it is no longer needed verbatim.",
+const echo = /^(?:(?:\[context boundary\]\r?\n)?\[step:[\w-]{10}\][ \t]*(?:\r?\n|$))+/,
+	transition = "A new request has arrived. Compress completed work from the previous request if it is no longer needed verbatim.",
 	iteration = "You have been working through several steps. Use compress now for any settled research, dead ends or verified changes.",
 	urgent = "Context is large. Before more exploration, you must use compress on the largest completed ranges you can safely summarize. Finish any critical operation first. Keep active work intact.";
 
@@ -39,7 +40,7 @@ export function guide(steps, summaryTokens, windowSize) {
 		const step = steps[index];
 
 		if (step.prompt) {
-			// A soft turn reminder belongs to the preceding assistant message.
+			// A soft turn reminder belongs to the preceding step.
 			if (previous && tokens >= minimum && tokens < maximum) {
 				previous.reminder ??= transition;
 			}
@@ -67,6 +68,38 @@ export function guide(steps, summaryTokens, windowSize) {
 	}
 }
 
+// Older requests prefixed assistant messages with IDs that models sometimes
+// copied into chat. Only remove leading marker lines from the request copy.
+export function stripEchoes(steps) {
+	for (const step of steps) {
+		const message = step.messages[0];
+
+		if (!step.complete || !message || !message.content.some(isEcho)) {
+			continue;
+		}
+
+		const content = message.content.flatMap(part => {
+			if (!isEcho(part)) {
+				return part;
+			}
+
+			const text = part.text.replace(echo, "");
+
+			return text ? { ...part, text: text } : [];
+		});
+
+		if (content.length) {
+			step.messages[0] = { ...message, content: content };
+		} else {
+			step.messages.shift();
+		}
+	}
+}
+
+function isEcho(part) {
+	return part.type === "text" && echo.test(part.text);
+}
+
 export function offer(steps) {
 	// Label the next selectable step, never the checkpoint or unsupported
 	// message that introduced the boundary.
@@ -75,7 +108,7 @@ export function offer(steps) {
 	return steps.map(step => {
 		if (step.barrier) {
 			boundary = true;
-		} else if (step.eligible || step.reminder) {
+		} else if (step.messages.length && (step.eligible || step.reminder)) {
 			mark(step, boundary && step.eligible);
 
 			if (step.eligible) {
@@ -93,20 +126,29 @@ export function offer(steps) {
 }
 
 function mark(step, boundary) {
-	const message = step.messages[0];
+	const id = step.eligible ? ` id="${step.ref}"` : "",
+		start = boundary ? ` boundary="true"` : "",
+		tag = step.reminder ? `<context-step${id}${start}>${step.reminder}</context-step>` : `<context-step${id}${start}/>`,
+		message = step.messages.at(-1),
+		output = message.role === "tool" ? message.content.at(-1) : undefined,
+		result = output?.result;
 
-	let label = step.eligible ? `[step:${step.ref}]\n` : "";
+	// Assistant text teaches the model how to reply. Keep metadata on the
+	// input side, after the entire call group, even for text-only steps.
+	if (result?.type !== "content" && typeof result?.value !== "string") {
+		step.messages.push({
+			role: "user",
+			content: [{ type: "text", text: tag }]
+		});
 
-	if (boundary) {
-		label = `[context boundary]\n${label}`;
+		return;
 	}
 
-	if (step.reminder) {
-		label = `${label}[context reminder] ${step.reminder}\n`;
-	}
+	const value = result.type === "content" ? [...result.value, { type: "text", text: tag }] : `${result.value}\n${tag}`,
+		replacement = { ...output, result: { ...result, value: value } };
 
-	step.messages[0] = {
+	step.messages[step.messages.length - 1] = {
 		...message,
-		content: [{ type: "text", text: label }, ...message.content]
+		content: message.content.with(-1, replacement)
 	};
 }

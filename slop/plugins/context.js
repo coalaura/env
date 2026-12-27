@@ -1,7 +1,7 @@
 import { Plugin } from "@opencode/plugin";
 import { groupSteps, prune } from "./context/pruning.js";
 import { input, receipt, replay, select } from "./context/compression.js";
-import { guide, instructions, offer, windowSize } from "./context/guidance.js";
+import { guide, instructions, offer, stripEchoes, windowSize } from "./context/guidance.js";
 
 async function primary(ctx, sessionID, agent) {
 	const session = await ctx.session.get({ sessionID: sessionID });
@@ -23,6 +23,7 @@ async function prepare(ctx, event) {
 		summaryTokens = replay(steps);
 
 	prune(steps);
+	stripEchoes(steps);
 
 	return { steps: steps, summaryTokens: summaryTokens };
 }
@@ -70,7 +71,7 @@ export default Plugin.define({
 		await ctx.tool.transform(editor => {
 			editor.add({
 				name: "compress",
-				description: "Replace completed [step:ID] assistant work and tool results with concise summaries. Choose one or more chronological ranges. User prompts, protected tools and earlier summaries are retained. Never cross a [context boundary].",
+				description: "Replace completed assistant work and tool results with concise summaries. Choose chronological ranges using context-step IDs. User prompts, protected tools and earlier summaries are retained. Never cross a boundary.",
 				input: input,
 				options: { codemode: false, permission: "compress" },
 				async execute(request, context) {
@@ -96,7 +97,7 @@ export default Plugin.define({
 					const selections = current && current === offered.get(sessionID) && select(current, request.ranges);
 
 					if (!selections) {
-						throw new Error("Choose disjoint ranges of marked steps in order, without crossing a [context boundary]. Use IDs from the current request.");
+						throw new Error("Choose disjoint ranges in order using context-step IDs from the current request. Start a new range at each boundary.");
 					}
 
 					const { title, content } = receipt(selections);
