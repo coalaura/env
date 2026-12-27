@@ -1,5 +1,5 @@
 export const settings = {
-	protectedTurns: 2,
+	protectedSteps: 2,
 	errorAge: 3,
 	deduplicate: true,
 	minTokens: 50000,
@@ -7,14 +7,12 @@ export const settings = {
 	reminderEvery: 5,
 	longRun: 12,
 	protectedTools: new Set([
-		"compress", "subagent", "skill", "question", "todowrite", "todoread",
-		"plan_enter", "plan_exit", "write", "edit", "patch", "apply_patch",
-		"batch", "execute"
+		"compress", "subagent", "task", "skill", "question", "todowrite", "todoread",
+		"plan_enter", "plan_exit"
 	])
 };
 
-// Only complete, local call/result pairs may be removed together. Keep an entire
-// parallel batch if any member needs protection.
+// Only complete, local call/result pairs may be removed together.
 function inspect(step) {
 	const calls = new Map();
 
@@ -23,7 +21,7 @@ function inspect(step) {
 			continue;
 		}
 
-		if (part.type !== "tool-call" || part.providerExecuted || part.namespace || calls.has(part.id)) {
+		if (part.type !== "tool-call" || !part.id || part.providerExecuted || part.namespace || calls.has(part.id)) {
 			return;
 		}
 
@@ -44,7 +42,8 @@ function inspect(step) {
 
 			step.pairs.push({
 				call: call,
-				output: part
+				output: part,
+				pinned: settings.protectedTools.has(call.name)
 			});
 
 			calls.delete(part.id);
@@ -54,33 +53,44 @@ function inspect(step) {
 	step.complete = calls.size === 0;
 }
 
-export function groupSteps(messages, users) {
+export function groupSteps(messages, history) {
 	const steps = [],
 		references = new Map(),
+		entries = new Map(),
 		checkpoint = messages.findLastIndex(message => message.content.some(part => part.type === "compaction"));
+
+	for (const entry of history) {
+		entries.set(entry.id, entry);
+	}
 
 	let turns = 0,
 		assistants = 0;
 
 	for (let index = 0; index < messages.length; index++) {
-		const message = messages[index];
+		const message = messages[index],
+			entry = entries.get(message.id),
+			live = index > checkpoint;
 
 		// A provider's replacement window is already compacted. Its retained
 		// messages and receipts do not describe the live transcript.
-		if (index > checkpoint && message.role === "user" && (!users || users.has(message.id))) {
+		const prompt = live && message.role === "user" && entry?.type === "user";
+
+		if (prompt) {
 			turns++;
 		}
 
 		const assistant = message.role === "assistant",
-			ref = assistant && message.id ? message.id.slice(-10) : null;
+			ref = live && assistant && message.id ? message.id.slice(-10) : null;
 
 		const step = {
 			id: message.id,
 			messages: [message],
 			pairs: [],
 			complete: false,
+			prompt: prompt,
+			tokens: entry?.type === "assistant" ? entry.tokens : undefined,
 			turn: turns,
-			number: assistant ? ++assistants : 0,
+			number: 0,
 			ref: ref
 		};
 
@@ -102,19 +112,45 @@ export function groupSteps(messages, users) {
 				step.messages.push(messages[++index]);
 			}
 
-			if (step.turn) {
+			if (live && entry?.type === "assistant") {
 				inspect(step);
+
+				if (step.complete) {
+					step.number = ++assistants;
+				}
 			}
 		}
 	}
 
 	for (const step of steps) {
 		step.age = assistants - step.number;
-		step.protected = turns - step.turn < settings.protectedTurns;
-		step.eligible = step.complete && !!step.ref && !step.protected && !step.pairs.some(pair => settings.protectedTools.has(pair.call.name));
+		step.protected = step.age < settings.protectedSteps;
+		step.barrier = step.messages[0].role !== "user" && (!step.complete || !step.ref);
+		step.eligible = step.complete && !!step.ref && (!step.pairs.length || step.pairs.some(pair => !pair.pinned));
 	}
 
 	return steps;
+}
+
+// Keep protected calls at their original position, including their matching results.
+export function summarize(step) {
+	step.eligible = false;
+
+	const pinned = step.pairs.filter(pair => pair.pinned);
+
+	if (!pinned.length) {
+		step.messages.length = 0;
+	} else {
+		const ids = new Set(pinned.map(pair => pair.call.id));
+
+		step.messages = step.messages.flatMap(message => {
+			const content = message.content.filter(part => part.type === "reasoning" || ids.has(part.id));
+
+			return content.length ? [{ ...message, content: content }] : [];
+		});
+	}
+
+	step.pairs = pinned;
 }
 
 // Request and compaction hooks can share parts with the original history.
@@ -134,7 +170,7 @@ export function replacePart(step, part, replacement) {
 }
 
 export function prune(steps) {
-	const seen = new Set();
+	const seen = new Map();
 
 	for (let index = steps.length - 1; index >= 0; index--) {
 		const step = steps[index];
@@ -143,19 +179,16 @@ export function prune(steps) {
 			continue;
 		}
 
-		for (const { call, output } of step.pairs) {
-			if (settings.protectedTools.has(call.name)) {
+		for (const { call, output, pinned } of step.pairs) {
+			if (pinned) {
 				continue;
 			}
 
 			const result = output.result;
 
 			if (result.type === "error") {
-				if (step.eligible && step.age >= settings.errorAge) {
-					replacePart(step, output, {
-						...output,
-						result: { type: "error", value: "[stale error omitted]" }
-					});
+				if (!step.protected && step.age >= settings.errorAge) {
+					trimFailedInput(step, call);
 				}
 
 				continue;
@@ -165,17 +198,58 @@ export function prune(steps) {
 				continue;
 			}
 
-			// The same read or shell command can return different results after an edit.
-			const key = JSON.stringify([call.name, call.input, result]);
+			// Keep large text outputs by reference. Repeated reads and commands
+			// with different results can be evidence of an intervening edit.
+			const key = JSON.stringify([call.name, call.input, result.type], orderedKeys),
+				value = result.type === "text" ? result.value : JSON.stringify(result.value),
+				outputs = seen.get(key);
 
-			if (step.eligible && seen.has(key)) {
+			if (!outputs) {
+				seen.set(key, new Set([value]));
+			} else if (!step.protected && outputs.has(value)) {
 				replacePart(step, output, {
 					...output,
 					result: { type: "text", value: "[duplicate result omitted; see later call]" }
 				});
 			} else {
-				seen.add(key);
+				outputs.add(value);
 			}
 		}
+	}
+}
+
+function orderedKeys(key, value) {
+	if (!value || typeof value !== "object" || Array.isArray(value)) {
+		return value;
+	}
+
+	const sorted = Object.create(null);
+
+	for (const name of Object.keys(value).sort()) {
+		sorted[name] = value[name];
+	}
+
+	return sorted;
+}
+
+function trimFailedInput(step, call) {
+	if (!call.input || typeof call.input !== "object" || Array.isArray(call.input)) {
+		return;
+	}
+
+	let input;
+
+	for (const key of Object.keys(call.input)) {
+		const value = call.input[key];
+
+		// Keep paths and short arguments that explain the error.
+		if (typeof value === "string" && value.length > 256) {
+			input ??= { ...call.input };
+			input[key] = "[failed input omitted]";
+		}
+	}
+
+	if (input) {
+		replacePart(step, call, { ...call, input: input });
 	}
 }

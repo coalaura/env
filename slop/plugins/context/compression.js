@@ -1,149 +1,189 @@
 import { createHash } from "node:crypto";
-import { replacePart, settings } from "./pruning.js";
+import { replacePart, summarize } from "./pruning.js";
 
 const included = "[included above]";
 
 export const input = {
 	type: "object",
 	properties: {
-		start: { type: "string", description: "First marked step ID, inclusive." },
-		end: { type: "string", description: "Last marked step ID, inclusive." },
-		summary: { type: "string", description: "Concise replacement preserving decisions, constraints, paths, findings, verification and outstanding work." }
+		ranges: {
+			type: "array",
+			description: "One or more disjoint ranges in chronological order. Use the IDs inside [step:ID], without the prefix or brackets.",
+			minItems: 1,
+			items: {
+				type: "object",
+				properties: {
+					start: { type: "string", description: "First marked step ID, inclusive." },
+					end: { type: "string", description: "Last marked step ID, inclusive." },
+					summary: { type: "string", description: "Self-contained replacement preserving decisions, constraints, paths, findings, verification and outstanding work. Omit secrets." }
+				},
+				required: ["start", "end", "summary"],
+				additionalProperties: false
+			}
+		}
 	},
-	required: ["start", "end", "summary"],
+	required: ["ranges"],
 	additionalProperties: false
 };
 
-export function range(steps, request) {
-	if (typeof request?.summary !== "string" || !request.summary.trim() || request.summary === included) {
+// Validate the whole batch before consuming any steps. Only marked steps are
+// replaced; user messages, pinned tools and earlier summaries stay in place.
+export function select(steps, ranges, before = steps.length) {
+	if (!Array.isArray(ranges) || !ranges.length) {
 		return;
 	}
 
-	const start = steps.findIndex(step => step.ref === request.start),
-		end = steps.findIndex(step => step.ref === request.end);
+	const selections = [];
 
-	if (start < 0 || end < start) {
-		return;
+	let cursor = 0;
+
+	for (const request of ranges) {
+		if (typeof request?.summary !== "string" || !request.summary.trim() || request.summary === included) {
+			return;
+		}
+
+		while (cursor < before && steps[cursor].ref !== request.start) {
+			cursor++;
+		}
+
+		if (cursor >= before || !steps[cursor].eligible) {
+			return;
+		}
+
+		const start = cursor;
+
+		while (cursor < before && !steps[cursor].barrier && steps[cursor].ref !== request.end) {
+			cursor++;
+		}
+
+		if (cursor >= before || !steps[cursor].eligible) {
+			return;
+		}
+
+		cursor++;
+		selections.push(steps.slice(start, cursor));
 	}
 
-	const selected = steps.slice(start, end + 1);
-
-	if (selected.every(step => step.eligible)) {
-		return selected;
-	}
+	return selections;
 }
 
-function description(selected) {
-	return `Compressed ${selected[0].ref} through ${selected.at(-1).ref} (${selected.length} steps).`;
-}
-
-export function receipt(selected) {
-	// Short labels and a count cannot identify a changed interior or a fork
-	// that reused a label. Bind the receipt to the ordered full message IDs.
+export function receipt(selections) {
 	const digest = createHash("sha256");
+
+	let count = 0;
+
+	// Bind each boundary and the exact set being replaced to full message IDs.
+	for (const selected of selections) {
+		for (const step of selected) {
+			if (step.eligible) {
+				count++;
+			}
+
+			digest.update(step.eligible ? "+" : "-").update(step.id ?? "").update("\n");
+		}
+
+		digest.update("\n");
+	}
+
+	const title = `Compressed ${count} ${count === 1 ? "step" : "steps"} in ${selections.length} ${selections.length === 1 ? "range" : "ranges"}`;
+
+	return {
+		title: title,
+		content: `${title}. [${digest.digest("hex").slice(0, 16)}]`
+	};
+}
+
+function matchesLegacy(selected, output, turn) {
+	const first = selected[0],
+		last = selected.at(-1);
+
+	if (turn - last.turn < 2 || !selected.every(step => step.eligible)) {
+		return false;
+	}
+
+	const description = `Compressed ${first.ref} through ${last.ref} (${selected.length} steps).`,
+		digest = createHash("sha256");
 
 	for (const step of selected) {
 		digest.update(step.id).update("\n");
 	}
 
-	return `${description(selected)} [${digest.digest("hex").slice(0, 16)}]`;
+	return output === description || output === `${description} [${digest.digest("hex").slice(0, 16)}]`;
 }
 
-// Replay only successful compress calls present in this branch of history. An
-// undo or native compaction may remove the call or some of its source messages.
+function receiptText(result) {
+	if (result.type === "text") {
+		return result.value;
+	}
+
+	if (result.type === "content" && result.value.length === 1 && result.value[0].type === "text") {
+		return result.value[0].text;
+	}
+}
+
+// Replay in order: a subsequent range can span an already summarized section.
+// Undo, forks and native compaction may remove the receipt or part of its source.
 export function replay(steps) {
-	const applied = new Map();
+	let summaryTokens = 0;
 
-	// Prefer a recent call that must keep its input if a receipt is repeated.
-	for (let index = steps.length - 1; index >= 0; index--) {
-		const step = steps[index];
-
+	for (const [index, step] of steps.entries()) {
 		if (!step.complete) {
 			continue;
 		}
 
 		for (const { call, output } of step.pairs) {
-			if (call.name !== "compress" || output.result.type !== "text") {
+			if (call.name !== "compress") {
 				continue;
 			}
 
-			const selected = range(steps, call.input),
-				last = selected?.at(-1);
+			const legacy = !Array.isArray(call.input?.ranges),
+				ranges = legacy ? [call.input] : call.input.ranges,
+				selections = select(steps, ranges, index);
 
-			if (!last) {
-				const previous = applied.get(output.result.value);
+			if (!selections) {
+				continue;
+			}
 
-				if (!step.protected && previous && sameRequest(previous, call.input)) {
-					hideSummary(step, call);
+			const value = receiptText(output.result),
+				valid = legacy ? matchesLegacy(selections[0], value, step.turn) : receipt(selections).content === value;
+
+			if (!valid) {
+				continue;
+			}
+
+			step.compressed = true;
+
+			for (const [position, selected] of selections.entries()) {
+				const summary = ranges[position].summary;
+
+				summaryTokens += Math.ceil(summary.length / 4);
+
+				for (const source of selected) {
+					if (source.eligible) {
+						summarize(source);
+					}
 				}
 
-				continue;
+				// Recent tool calls already carry the full summary. Once they age
+				// out, place it after the last source (including intervening prompts).
+				if (!step.protected) {
+					selected.at(-1).messages.push({
+						role: "assistant",
+						content: [{ type: "text", text: `[Earlier work summarized]\n${summary}` }]
+					});
+				}
 			}
 
-			if (last.number >= step.number || step.turn - last.turn < settings.protectedTurns) {
-				continue;
+			if (!step.protected) {
+				const hidden = ranges.map(request => ({ ...request, summary: included }));
+
+				replacePart(step, call, {
+					...call,
+					input: legacy ? hidden[0] : { ranges: hidden }
+				});
 			}
-
-			// Older calls only recorded the range description.
-			if (output.result.value !== description(selected) && output.result.value !== receipt(selected)) {
-				continue;
-			}
-
-			applied.set(output.result.value, call.input);
-
-			for (const source of selected) {
-				source.eligible = false;
-				source.pairs.length = 0;
-				source.messages.length = 0;
-			}
-
-			// A recent compress call already carries the summary. Leave its
-			// input intact and show the summary only there until it ages out.
-			if (step.protected) {
-				continue;
-			}
-
-			const summary = {
-				type: "text",
-				text: `[Earlier work summarized]\n${call.input.summary}`
-			};
-
-			selected[0].messages.push({
-				role: "assistant",
-				content: [summary]
-			});
-
-			hideSummary(step, call);
 		}
 	}
-}
 
-function sameRequest(previous, input) {
-	return previous.start === input?.start && previous.end === input.end && previous.summary === input.summary;
-}
-
-function hideSummary(step, call) {
-	replacePart(step, call, {
-		...call,
-		input: { ...call.input, summary: included }
-	});
-}
-
-export function guidance(steps, tokens) {
-	const assistants = steps.findLast(step => step.number).number,
-		lastUser = steps.findLastIndex(step => step.messages[0]?.role === "user"),
-		run = steps.length - lastUser - 1;
-
-	if (tokens >= settings.maxTokens) {
-		return "Context is large. Prioritize compressing completed work before more exploration.";
-	}
-
-	const periodic = tokens >= settings.minTokens && assistants % settings.reminderEvery === 0,
-		prolonged = run >= settings.longRun && (run - settings.longRun) % settings.reminderEvery === 0;
-
-	if (periodic || prolonged) {
-		return "Consider compressing completed work to make room for the remaining task.";
-	}
-
-	return "";
+	return summaryTokens;
 }

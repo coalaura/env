@@ -1,6 +1,7 @@
 import { Plugin } from "@opencode/plugin";
-import { groupSteps, prune, settings } from "./context/pruning.js";
-import { guidance, input, range, receipt, replay } from "./context/compression.js";
+import { groupSteps, prune } from "./context/pruning.js";
+import { input, receipt, replay, select } from "./context/compression.js";
+import { guide, instructions, offer, windowSize } from "./context/guidance.js";
 
 async function primary(ctx, sessionID, agent) {
 	const session = await ctx.session.get({ sessionID: sessionID });
@@ -16,86 +17,21 @@ async function primary(ctx, sessionID, agent) {
 	}
 }
 
-function usage(tokens) {
-	return tokens.input + tokens.output + tokens.cache.read + tokens.cache.write;
-}
-
-function lastUsage(history, session) {
-	// Session totals accumulate every request, including repeated cached input.
-	if (usage(session.tokens) < settings.minTokens) {
-		return 0;
-	}
-
-	const last = history.findLast(entry => entry.type === "assistant" && entry.tokens);
-
-	return last ? usage(last.tokens) : 0;
-}
-
-function hasOlderTurns(messages) {
-	let turns = 0;
-
-	for (const message of messages) {
-		if (message.role === "user" && ++turns > settings.protectedTurns) {
-			return true;
-		}
-	}
-
-	return false;
-}
-
 async function prepare(ctx, event) {
-	const session = await primary(ctx, event.sessionID, event.agent);
-
-	if (!session) {
-		return;
-	}
-
-	// Skills and synthetic messages also arrive with role "user". Only
-	// count stored prompts that are present in this request's transcript.
 	const history = await ctx.session.context({ sessionID: event.sessionID }),
-		users = new Set();
+		steps = groupSteps(event.messages, history),
+		summaryTokens = replay(steps);
 
-	for (const entry of history) {
-		if (entry.type === "user") {
-			users.add(entry.id);
-		}
-	}
-
-	if (users.size <= settings.protectedTurns) {
-		return;
-	}
-
-	const steps = groupSteps(event.messages, users);
-
-	replay(steps);
 	prune(steps);
 
-	return { steps: steps, tokens: lastUsage(history, session) };
-}
-
-function mark(step) {
-	if (step.eligible) {
-		const message = step.messages[0],
-			label = { type: "text", text: `[step:${step.ref}]\n` };
-
-		step.messages[0] = {
-			...message,
-			content: [label, ...message.content]
-		};
-	}
-
-	return {
-		id: step.id,
-		ref: step.ref,
-		eligible: step.eligible
-	};
+	return { steps: steps, summaryTokens: summaryTokens };
 }
 
 async function watchSessions(ctx, offered, controller) {
 	const types = [
 		"session.status", "session.deleted", "session.archived",
 		"session.execution.succeeded", "session.execution.failed", "session.execution.interrupted",
-		"session.revert.staged", "session.revert.committed", "session.compaction.ended"
+		"session.revert.staged", "session.revert.committed"
 	];
 
 	try {
@@ -120,12 +56,21 @@ export default Plugin.define({
 	async setup(ctx) {
 		// Only retain the boundaries offered for this request, never the conversation.
 		const offered = new Map(),
+			windows = new Map(),
 			controller = new AbortController();
+
+		await ctx.model.transform(editor => {
+			windows.clear();
+
+			for (const model of editor.list()) {
+				windows.set(`${model.providerID}/${model.id}`, windowSize(model.limit));
+			}
+		});
 
 		await ctx.tool.transform(editor => {
 			editor.add({
 				name: "compress",
-				description: "Summarize a completed, contiguous range of [step:ID] assistant steps and their tool results. Use the IDs without brackets or prefix. Never cross user messages or unmarked steps. Do not copy secrets into the summary.",
+				description: "Replace completed [step:ID] assistant work and tool results with concise summaries. Choose one or more chronological ranges. User prompts, protected tools and earlier summaries are retained. Never cross a [context boundary].",
 				input: input,
 				options: { codemode: false, permission: "compress" },
 				async execute(request, context) {
@@ -148,68 +93,85 @@ export default Plugin.define({
 						}
 					});
 
-					const selected = current && current === offered.get(sessionID) && range(current, request);
+					const selections = current && current === offered.get(sessionID) && select(current, request.ranges);
 
-					if (!selected) {
-						throw new Error("Choose a contiguous range of marked steps from the current request.");
+					if (!selections) {
+						throw new Error("Choose disjoint ranges of marked steps in order, without crossing a [context boundary]. Use IDs from the current request.");
 					}
 
-					for (const step of selected) {
-						step.eligible = false;
+					const { title, content } = receipt(selections);
+
+					for (const selected of selections) {
+						for (const step of selected) {
+							step.eligible = false;
+							step.barrier = true;
+						}
 					}
 
-					return { content: receipt(selected) };
+					await context.progress({ title: title });
+
+					return { content: content };
 				}
 			});
 		});
 
-		for (const hook of ["context", "compaction"]) {
-			await ctx.session.hook(hook, async event => {
-				const sessionID = event.sessionID;
+		// Background summaries may run during an active tool call. They only
+		// consume the projection and must never replace its offered boundaries.
+		await ctx.session.hook("compaction", async event => {
+			delete event.tools?.compress;
 
-				if (controller.signal.aborted || !hasOlderTurns(event.messages)) {
-					offered.delete(sessionID);
+			const session = await ctx.session.get({ sessionID: event.sessionID });
+
+			if (controller.signal.aborted || session.parentID) {
+				return;
+			}
+
+			const { steps } = await prepare(ctx, event);
+
+			event.messages = steps.flatMap(step => step.messages);
+		});
+
+		await ctx.session.hook("context", async event => {
+			const { sessionID, agent, model } = event,
+				pending = [];
+
+			// Idle or a newer request can invalidate this one while the lookups run.
+			offered.set(sessionID, pending);
+
+			try {
+				if (controller.signal.aborted || !await primary(ctx, sessionID, agent)) {
 					delete event.tools.compress;
 
 					return;
 				}
 
-				// Idle or a newer request can invalidate this one while the lookups run.
-				const pending = [];
+				const { steps, summaryTokens } = await prepare(ctx, event);
 
-				offered.set(sessionID, pending);
+				if (offered.get(sessionID) !== pending) {
+					delete event.tools.compress;
 
-				try {
-					const prepared = await prepare(ctx, event);
+					return;
+				}
 
-					if (!prepared || offered.get(sessionID) !== pending) {
-						delete event.tools.compress;
+				if (event.tools.compress) {
+					event.system.push({ type: "text", text: instructions });
 
-						return;
-					}
+					if (steps.some(step => step.eligible)) {
+						const limit = windows.get(`${model.providerID}/${model.id}`) ?? Infinity;
 
-					const { steps, tokens } = prepared;
+						guide(steps, summaryTokens, limit);
 
-					if (hook === "compaction" || !event.tools.compress || !steps.some(step => step.eligible)) {
-						delete event.tools.compress;
-					} else {
-						const reminder = guidance(steps, tokens);
-
-						if (reminder) {
-							event.system.push({ type: "text", text: reminder });
-						}
-
-						offered.set(sessionID, steps.map(mark));
-					}
-
-					event.messages = steps.flatMap(step => step.messages);
-				} finally {
-					if (offered.get(sessionID) === pending) {
-						offered.delete(sessionID);
+						offered.set(sessionID, offer(steps));
 					}
 				}
-			});
-		}
+
+				event.messages = steps.flatMap(step => step.messages);
+			} finally {
+				if (offered.get(sessionID) === pending) {
+					offered.delete(sessionID);
+				}
+			}
+		});
 
 		void watchSessions(ctx, offered, controller);
 
