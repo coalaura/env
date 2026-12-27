@@ -30,9 +30,9 @@ machine:
 
   dns:
     # host resolver upstream: IP:port, domain:port or https://... DoH URL
-    primary: 1.1.1.1:53
+    primary: 45.90.28.168:53
     # fallback DNS upstream; empty disables fallback
-    secondary: "[2606:4700:4700::1111]:53"
+    secondary: "[2a07:a8c0::ab:b939]:53"
 
 # additional mounts: host, guest and optional readonly (default false)
 # guest: a direct child of /projects, ~/.config, ~/.local, ~/.local/share, ~/.local/state or ~/.local/bin
