@@ -1,19 +1,71 @@
+# session logs keep the current file and one previous file
+logs:
+  # maximum size per log file in MiB (1-1024)
+  max_size_mib: 32
+
+# VM settings shared by all images
 machine:
   # amount of processors to assign to the vm
   processors: 6
   # amount of memory to assign to the vm (in GiB)
   memory: 8
-  # optional single-line shell command in /workspace; shuts down the vm on exit (skipped with --shell)
+  # live host mounts: virtiofs (default) or fuse over VSOCK
+  filesystem: fuse
+  # warn at this disk usage percentage on session start, join and VM shutdown (1-100); 0 disables
+  disk_warning_percent: 85
+  # optional single-line shell command in /workspace/{basename}; ends the session on exit (skipped with --shell)
   command: "opencode --standalone"
 
+  # guest directories cleared offline before startup; defaults to [/tmp], [] disables; skipped with --temporary
+  clean:
+    - /tmp
+
+  # private /tmp per session; disk-backed directories are removed after use
+  tmp:
+    # guest (default), memory (requires size, e.g. 2G), or host (optional directory)
+    # size is supported only for memory; directory only for host
+    backing: host
+    # per-session memory limit in bytes or with a K, M, G, KiB, MiB or GiB suffix
+    # size: 2G
+    # host parent directory for private /tmp directories (default: image directory)
+    directory: ""
+
+  # size-aware guest cache maintenance; omitted values retain defaults
+  cache:
+    # enable cache maintenance for all enabled types
+    enabled: true
+    # check Go and Cargo caches at this interval (minimum 1m); Zig is checked only at boot
+    interval: 30m
+    # sizes accept MiB, GiB or a percentage of guest filesystem capacity
+    # above max_size, cleanup aims to reduce the cache to target_size (must be below max_size)
+    # per-type enabled: false disables maintenance; only in-guest cleanup protects recent entries
+    types:
+      # Go build cache in /root/.cache/go-build
+      go:
+        enabled: true
+        max_size: 20%
+        target_size: 15%
+      # Zig global cache in /root/.cache/zig
+      zig:
+        enabled: true
+        max_size: 5%
+        target_size: 3%
+      # Cargo registry cache, sources and Git checkouts under /root/.cargo
+      rust:
+        enabled: true
+        max_size: 10%
+        target_size: 7%
+
+  # credentials for the guest console
   login:
     # guest console login username
     username: root
     # guest console login password
     password: alpine
 
+  # guest network access and port forwarding
   network:
-    # open (no IP/domain rules), isolated (IP/domain rules) or closed (no networking)
+    # open (no IP/domain rules), isolated (IP/domain rules) or closed (guest loopback only)
     mode: isolated
     # action for unmatched IPs and DNS names in isolated mode: allow or deny
     default: allow
@@ -21,21 +73,33 @@ machine:
     allow: []
     # IP addresses, CIDRs or exact domain names blocked in isolated mode; overrides allow
     deny: []
-    # none (or empty), or opencode to inject host credentials in isolated mode
+    # none (default), opencode, or a provider map such as {openai: opencode, anthropic: env} in isolated/open mode
     credentials: opencode
     # allow host addresses, including loopback; still subject to network rules
     allow_loopback: false
     # allow private and directly connected networks; still subject to network rules
     allow_lan: false
+    # requested by each session: '[HOST_IP:]HOST:GUEST[/tcp|udp]'; default host 127.0.0.1, protocol tcp
+    # use --publish for different host bindings in concurrent sessions
+    ports: []
 
+  # upstream resolvers for guest DNS queries
   dns:
     # host resolver upstream: IP:port, domain:port or https://... DoH URL
     primary: 45.90.28.168:53
     # fallback DNS upstream; empty disables fallback
     secondary: "[2a07:a8c0::ab:b939]:53"
 
+# read/write /shared across all images and sessions
+# optional directory: absolute host path or ~/... (default ~/.local/contain/shared)
+shared:
+  # mount /shared by default; use --no-shared to skip it for one session
+  enabled: false
+  # host directory mounted at /shared
+  directory: ""
+
 # additional mounts: host, guest and optional readonly (default false)
-# guest: a direct child of /projects, ~/.config, ~/.local, ~/.local/share, ~/.local/state or ~/.local/bin
+# guest: a directory beneath /projects, ~/.config or ~/.local; nested paths are allowed
 # writable lists existing relative subdirectories exported read/write; requires readonly: true
 mounts:
   - guest: ~/.config/opencode/plugins
@@ -48,8 +112,9 @@ mounts:
     host: ~/.config/opencode/commands
     readonly: true
 
-# files copied once per session: host and guest (absolute path or ~/...; guest ~ means /root)
-# replaces guest files with private (0600) copies; destinations overlapping host mounts are rejected
+# files or directories copied once per session: host and guest (absolute path or ~/...; guest ~ means /root)
+# directory snapshots replace the entire guest destination; file copies are private (0600)
+# destinations overlapping host mounts or other snapshots are rejected
 snapshots:
   - guest: ~/.config/opencode/AGENTS.md
     host: ~/.config/opencode/CONTAIN.md
