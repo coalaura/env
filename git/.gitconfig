@@ -1,7 +1,7 @@
 [user]
     name = Laura
     email = laura@wiese2.org
-    signingkey = ~/.ssh/keys/github
+    signingkey = ~/.ssh/keys/github_p521
 
 [gpg]
 	# sign using ssh key
