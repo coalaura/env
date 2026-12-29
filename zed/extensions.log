@@ -1,4 +1,4 @@
-Installed extensions (29):
+Installed extensions (31):
 - AutoHotkey (autohotkey) v2.0.1
 - CSS Variables (LSP) (css-variables) v0.1.1
 - CSpell (cspell) v0.0.8
@@ -8,6 +8,7 @@ Installed extensions (29):
 - Dockerfile (dockerfile) v0.3.0
 - Emmet (emmet) v0.0.15
 - GLSL (glsl) v0.2.5
+- Git Firefly (git-firefly) v0.1.9
 - GitHub Actions (github-actions) v0.0.1
 - Go Sum Highlighting (gosum) v0.0.2
 - Gotmpl (gotmpl) v0.0.1
@@ -15,7 +16,6 @@ Installed extensions (29):
 - HexPeek (hexpeek) v0.1.0
 - JSONL LSP (jsonl-lsp) v0.1.0
 - Java (java) v6.8.30
-- LOG (log) v0.0.7
 - LiveServer (live-server) v0.3.1
 - Lua (lua) v0.1.11
 - Markdown Image Path Completion (md-image-path-lsp) v0.1.1
@@ -26,5 +26,7 @@ Installed extensions (29):
 - SCSS & SASS (scss) v0.2.1
 - TODO Highlight (todo-highlight-language-server) v0.3.0
 - TOML (toml) v1.1.0
+- Templ (templ) v0.0.11
 - Windows Batch (windows-batch) v0.4.0
 - XML (xml) v0.2.0
+- Zig (zig) v0.4.2
