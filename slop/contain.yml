@@ -24,7 +24,7 @@ machine:
   tmp:
     # guest (default), memory (requires size, e.g. 2G), or host (optional directory)
     # size is supported only for memory; directory only for host
-    backing: host
+    backing: guest
     # per-session memory limit in bytes or with a K, M, G, KiB, MiB or GiB suffix
     # size: 2G
     # host parent directory for private /tmp directories (default: image directory)
