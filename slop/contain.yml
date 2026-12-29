@@ -52,7 +52,7 @@ mounts:
 # replaces guest files with private (0600) copies; destinations overlapping host mounts are rejected
 snapshots:
   - guest: ~/.config/opencode/AGENTS.md
-    host: ~/.config/opencode/AGENTS.md
+    host: ~/.config/opencode/CONTAIN.md
   - guest: ~/.config/opencode/cli.json
     host: ~/.config/opencode/cli.json
   - guest: ~/.config/opencode/opencode.jsonc

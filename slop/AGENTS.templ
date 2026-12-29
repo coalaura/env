@@ -101,6 +101,15 @@ Allocation and copy discipline is the default, not a later optimization pass. Ai
 - Never reach for webfetch/websearch by default. Answer from the repository, local files, installed dependencies (`~/go/pkg/mod`, `node_modules`) and local tooling (`go doc`) first.
 - Use the web only when the information provably does not exist locally, or the user explicitly asks for up-to-date external information. Say which case applies when you do.
 
+## Environment
+
+- Temporary files, builds, benchmarks and similar artifacts are fine, but remove them once they are no longer needed, at the latest before finishing the task. This includes ignored files and anything in temporary directories outside the working directory.
+- Keep artifacts that are still useful, e.g. for later comparison, and briefly mention what you kept and where. Remove them once they have served their purpose.
+- Only delete what you created. Leave pre-existing files, shared caches and anything of unclear origin alone; never use blanket cleanup such as `git clean`.
+{{- if .contained }}
+- `/tmp` is ephemeral: it is wiped when the session ends and may be cleared (or partially cleaned up) at any time. Still prefer it for temporary files, but never keep the only copy of anything needed later there.
+{{- end }}
+
 ## Dependencies
 
 - Ask before adding or upgrading dependencies.

@@ -82,9 +82,11 @@ if exist "%OPENCODE_DIR%\" (
 	temple "slop\opencode.templ" -d:b contained:false -o "%OPENCODE_DIR%\opencode.jsonc"
 	temple "slop\opencode.templ" -d:b contained:true -o "%OPENCODE_DIR%\opencode.contain.jsonc"
 
-	copy /y "slop\cli.json" "%OPENCODE_DIR%\cli.json" >nul
+	:: copy AGENTS.md
+	temple "slop\AGENTS.templ" -d:b contained:false -o "%OPENCODE_DIR%\AGENTS.md"
+	temple "slop\AGENTS.templ" -d:b contained:true -o "%OPENCODE_DIR%\CONTAIN.md"
 
-	copy /y "slop\AGENTS.md" "%OPENCODE_DIR%\AGENTS.md" >nul
+	copy /y "slop\cli.json" "%OPENCODE_DIR%\cli.json" >nul
 )
 
 :: contain config

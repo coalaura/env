@@ -73,9 +73,11 @@ if [ -d "$OPENCODE_DIR" ]; then
 	temple slop/opencode.templ -d:b contained:false -o "$OPENCODE_DIR/opencode.jsonc"
 	temple slop/opencode.templ -d:b contained:true -o "$OPENCODE_DIR/opencode.contain.jsonc"
 
-    cp slop/cli.json "$OPENCODE_DIR/cli.json"
+    # copy AGENTS.md
+	temple slop/AGENTS.templ -d:b contained:false -o "$OPENCODE_DIR/AGENTS.md"
+	temple slop/AGENTS.templ -d:b contained:true -o "$OPENCODE_DIR/CONTAIN.md"
 
-    cp slop/AGENTS.md "$OPENCODE_DIR/AGENTS.md"
+    cp slop/cli.json "$OPENCODE_DIR/cli.json"
 fi
 
 # contain config
