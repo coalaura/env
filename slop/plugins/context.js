@@ -1,6 +1,6 @@
 import { Plugin } from "@opencode/plugin";
 import { groupSteps, prune } from "./context/pruning.js";
-import { input, receipt, replay, select } from "./context/compression.js";
+import { input, invalidRanges, receipt, replay, select } from "./context/compression.js";
 import { guide, instructions, offer, stripEchoes, windowSize } from "./context/guidance.js";
 
 async function primary(ctx, sessionID, agent) {
@@ -97,7 +97,7 @@ export default Plugin.define({
 					const selections = current && current === offered.get(sessionID) && select(current, request.ranges);
 
 					if (!selections) {
-						throw new Error("Choose disjoint ranges in order using context-step IDs from the current request. Start a new range at each boundary.");
+						throw new Error(invalidRanges);
 					}
 
 					const { title, content } = receipt(selections);
@@ -155,14 +155,14 @@ export default Plugin.define({
 				}
 
 				if (event.tools.compress) {
-					event.system.push({ type: "text", text: instructions });
+					const limit = windows.get(`${model.providerID}/${model.id}`) ?? Infinity;
 
-					if (steps.some(step => step.eligible)) {
-						const limit = windows.get(`${model.providerID}/${model.id}`) ?? Infinity;
-
-						guide(steps, summaryTokens, limit);
+					if (guide(steps, summaryTokens, limit)) {
+						event.system.push({ type: "text", text: instructions });
 
 						offered.set(sessionID, offer(steps));
+					} else {
+						delete event.tools.compress;
 					}
 				}
 

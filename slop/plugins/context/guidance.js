@@ -1,13 +1,13 @@
 import { settings } from "./pruning.js";
 
-export const instructions = `Manage context throughout the task with the compress tool. Use it when research is settled, an implementation is verified, or a dead end can be discarded. Prefer older, large tool results. Keep active work and any exact code or errors you still need.
+export const instructions = `Use compress only when a substantial amount of completed work can be summarized. Batch settled ranges in one call, then resume the task. Prefer older, large tool results. Keep active work and any exact code or errors you still need.
 Private context-step tags follow the assistant work and tool results they describe. Use their id attributes only as compress arguments. Never print tags, IDs or reminders in chat. A tag with boundary="true" starts a new range. User prompts, protected tools and earlier summaries are retained automatically.
 Write a concise, self-contained summary for each range. Preserve requirements, decisions, paths, findings, verification and unresolved work. Do not copy secrets. If nothing is marked or closed, continue the task.`;
 
 const echo = /^(?:(?:\[context boundary\]\r?\n)?\[step:[\w-]{10}\][ \t]*(?:\r?\n|$))+/,
 	transition = "A new request has arrived. Compress completed work from the previous request if it is no longer needed verbatim.",
 	iteration = "You have been working through several steps. Use compress now for any settled research, dead ends or verified changes.",
-	urgent = "Context is large. Before more exploration, you must use compress on the largest completed ranges you can safely summarize. Finish any critical operation first. Keep active work intact.";
+	urgent = "Context is large. If you have large, settled ranges, summarize them together. Otherwise continue the task.";
 
 export function windowSize(limit) {
 	const input = limit?.input,
@@ -24,19 +24,81 @@ function usage(tokens) {
 	return (tokens.input ?? 0) + (tokens.output ?? 0) + (tokens.reasoning ?? 0) + (tokens.cache?.read ?? 0) + (tokens.cache?.write ?? 0);
 }
 
-// Rebuild reminders from the visible steps instead of varying the system prompt
-// or storing conversation state. A successful compression clears earlier nudges.
+function reclaimableLength(part) {
+	if (part.type === "text") {
+		return part.text.length;
+	}
+
+	if (settings.protectedTools.has(part.name)) {
+		return 0;
+	}
+
+	if (part.type === "tool-call") {
+		return JSON.stringify(part.input ?? {}).length;
+	}
+
+	if (part.type !== "tool-result") {
+		return 0;
+	}
+
+	const result = part.result;
+
+	if (result.type === "content") {
+		let length = 0;
+
+		for (const item of result.value) {
+			length += item.text.length;
+		}
+
+		return length;
+	}
+
+	return typeof result.value === "string" ? result.value.length : 0;
+}
+
+// Measure newly accumulated work after pruning. Skipped ranges stay selectable
+// without repeatedly triggering another compression on their own.
+function enoughWork(steps, start, windowSize) {
+	let remaining = Math.min(settings.minReclaimableTokens, windowSize * 0.1) * 4;
+
+	for (let index = start; index < steps.length; index++) {
+		const step = steps[index];
+
+		if (!step.eligible) {
+			continue;
+		}
+
+		for (const message of step.messages) {
+			for (const part of message.content) {
+				remaining -= reclaimableLength(part);
+
+				if (remaining <= 0) {
+					return true;
+				}
+			}
+		}
+	}
+
+	return false;
+}
+
 export function guide(steps, summaryTokens, windowSize) {
+	// Give the agent time to resume the task after either success or failure.
+	const last = steps.findLastIndex(step => step.attemptedCompression);
+
+	if (steps[last]?.protected || !enoughWork(steps, last + 1, windowSize)) {
+		return false;
+	}
+
 	const minimum = Math.min(settings.minTokens, windowSize * 0.5),
-		maximum = Math.min(settings.maxTokens + summaryTokens, windowSize * 0.75),
-		start = steps.findLastIndex(step => step.compressed) + 1;
+		maximum = Math.min(settings.maxTokens + summaryTokens, windowSize * 0.75);
 
 	let previous,
 		tokens = 0,
 		run = 0,
-		lastUrgent = -Infinity;
+		lastUrgent = last < 0 ? -Infinity : steps[last].number;
 
-	for (let index = start; index < steps.length; index++) {
+	for (let index = last + 1; index < steps.length; index++) {
 		const step = steps[index];
 
 		if (step.prompt) {
@@ -66,6 +128,8 @@ export function guide(steps, summaryTokens, windowSize) {
 			step.reminder = iteration;
 		}
 	}
+
+	return true;
 }
 
 // Older requests prefixed assistant messages with IDs that models sometimes

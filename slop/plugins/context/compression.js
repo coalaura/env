@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
-import { replacePart, summarize } from "./pruning.js";
+import { retainPairs, summarize } from "./pruning.js";
 
 const included = "[included above]";
+
+export const invalidRanges = "Choose disjoint ranges in order using context-step IDs from the current request. Start a new range at each boundary.";
 
 export const input = {
 	type: "object",
@@ -121,6 +123,54 @@ function receiptText(result) {
 	}
 }
 
+function replayCall(steps, index, call, result) {
+	// Only discard our own validation errors. Other failures may carry user feedback.
+	if (result.type === "error") {
+		return result.value === invalidRanges ? 0 : undefined;
+	}
+
+	const step = steps[index],
+		legacy = !Array.isArray(call.input?.ranges),
+		ranges = legacy ? [call.input] : call.input.ranges,
+		selections = select(steps, ranges, index);
+
+	if (!selections) {
+		return;
+	}
+
+	const value = receiptText(result),
+		valid = legacy ? matchesLegacy(selections[0], value, step.turn) : receipt(selections).content === value;
+
+	if (!valid) {
+		return;
+	}
+
+	let tokens = 0;
+
+	for (const [position, selected] of selections.entries()) {
+		const summary = ranges[position].summary;
+
+		tokens += Math.ceil(summary.length / 4);
+
+		for (const source of selected) {
+			if (source.eligible) {
+				summarize(source);
+			}
+		}
+
+		// Recent tool calls already carry the full summary. Once they age
+		// out, place it after the last source (including intervening prompts).
+		if (!step.protected) {
+			selected.at(-1).messages.push({
+				role: "assistant",
+				content: [{ type: "text", text: `[Earlier work summarized]\n${summary}` }]
+			});
+		}
+	}
+
+	return tokens;
+}
+
 // Replay in order: a subsequent range can span an already summarized section.
 // Undo, forks and native compaction may remove the receipt or part of its source.
 export function replay(steps) {
@@ -131,57 +181,25 @@ export function replay(steps) {
 			continue;
 		}
 
-		for (const { call, output } of step.pairs) {
-			if (call.name !== "compress") {
+		for (const pair of step.pairs) {
+			if (pair.call.name !== "compress") {
 				continue;
 			}
 
-			const legacy = !Array.isArray(call.input?.ranges),
-				ranges = legacy ? [call.input] : call.input.ranges,
-				selections = select(steps, ranges, index);
+			step.attemptedCompression = true;
 
-			if (!selections) {
+			const tokens = replayCall(steps, index, pair.call, pair.output.result);
+
+			if (tokens === undefined) {
 				continue;
 			}
 
-			const value = receiptText(output.result),
-				valid = legacy ? matchesLegacy(selections[0], value, step.turn) : receipt(selections).content === value;
+			summaryTokens += tokens;
+			pair.omit = !step.protected;
+		}
 
-			if (!valid) {
-				continue;
-			}
-
-			step.compressed = true;
-
-			for (const [position, selected] of selections.entries()) {
-				const summary = ranges[position].summary;
-
-				summaryTokens += Math.ceil(summary.length / 4);
-
-				for (const source of selected) {
-					if (source.eligible) {
-						summarize(source);
-					}
-				}
-
-				// Recent tool calls already carry the full summary. Once they age
-				// out, place it after the last source (including intervening prompts).
-				if (!step.protected) {
-					selected.at(-1).messages.push({
-						role: "assistant",
-						content: [{ type: "text", text: `[Earlier work summarized]\n${summary}` }]
-					});
-				}
-			}
-
-			if (!step.protected) {
-				const hidden = ranges.map(request => ({ ...request, summary: included }));
-
-				replacePart(step, call, {
-					...call,
-					input: legacy ? hidden[0] : { ranges: hidden }
-				});
-			}
+		if (step.attemptedCompression && step.pairs.some(pair => pair.omit)) {
+			retainPairs(step, step.pairs.filter(pair => !pair.omit), true);
 		}
 	}
 

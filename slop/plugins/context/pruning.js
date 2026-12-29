@@ -2,6 +2,7 @@ export const settings = {
 	protectedSteps: 2,
 	errorAge: 3,
 	deduplicate: true,
+	minReclaimableTokens: 8192,
 	minTokens: 50000,
 	maxTokens: 85000,
 	reminderEvery: 5,
@@ -136,21 +137,32 @@ export function groupSteps(messages, history) {
 export function summarize(step) {
 	step.eligible = false;
 
-	const pinned = step.pairs.filter(pair => pair.pinned);
+	retainPairs(step, step.pairs.filter(pair => pair.pinned), false);
+}
 
-	if (!pinned.length) {
+export function retainPairs(step, pairs, keepText) {
+	step.pairs = pairs;
+
+	if (!pairs.length && !keepText) {
 		step.messages.length = 0;
-	} else {
-		const ids = new Set(pinned.map(pair => pair.call.id));
 
-		step.messages = step.messages.flatMap(message => {
-			const content = message.content.filter(part => part.type === "reasoning" || ids.has(part.id));
-
-			return content.length ? [{ ...message, content: content }] : [];
-		});
+		return;
 	}
 
-	step.pairs = pinned;
+	const ids = pairs.length ? new Set(pairs.map(pair => pair.call.id)) : undefined;
+
+	step.messages = step.messages.flatMap(message => {
+		const content = message.content.filter(part => {
+			if (part.type === "text") {
+				return keepText;
+			}
+
+			// Providers may require reasoning alongside surviving calls.
+			return part.type === "reasoning" ? pairs.length > 0 : ids?.has(part.id);
+		});
+
+		return content.length ? [{ ...message, content: content }] : [];
+	});
 }
 
 // Request and compaction hooks can share parts with the original history.
