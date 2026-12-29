@@ -1,20 +1,8 @@
 import { Plugin } from "@opencode/plugin/tui";
 import type { Renderable, TextRenderable } from "@opentui/core";
 import { createSignal, onCleanup, Show } from "solid-js";
+import { agentLabel } from "./agent.js";
 import { requiredProvider } from "./providers.js";
-
-// OpenCode keeps agent switches local until submit. The prompt's status row
-// shows that draft selection even when the session still has the old agent.
-function agentLabel(anchor: Renderable) {
-	const prompt = anchor.parent?.parent,
-		content = prompt?.getChildren()[0]?.getChildren()[0],
-		status = content?.getChildren().at(-1)?.getChildren()[0],
-		label = status?.getChildren()[0];
-
-	if (label && "plainText" in label) {
-		return label as TextRenderable;
-	}
-}
 
 export default Plugin.define({
 	id: "coalaura.model-filter",
