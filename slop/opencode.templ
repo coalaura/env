@@ -231,13 +231,11 @@
 		},
 		"openrouter": {
 			"models": {
-				"google/gemini-4-carbon": {},
-				"inception/mercury-3": {},
 				"openai/gpt-6-luna": {},
 				"openai/gpt-6.1-terra": {},
 
 				// Optimize providers for openweight models
-				"deepseek/deepseek-v4.1-flash-1017": {
+				"deepseek/deepseek-v4.1-flash-1214": {
 					"settings": {
 						"reasoning": { "effort": "high" }
 					},
@@ -299,6 +297,16 @@
 
 				// Avoid retaining providers
 				"google/gemini-3.8-flash": {
+					"body": {
+						"provider": {
+							"only": [
+								"google-vertex/global"
+							],
+							"allow_fallbacks": false
+						}
+					}
+				},
+				"google/gemini-4-helium": {
 					"body": {
 						"provider": {
 							"only": [
@@ -392,7 +400,7 @@
 			"description": "OpenRouter",
 			"color": "#f38ba8",
 			"mode": "primary",
-			"model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+			"model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
 			"permissions": [
 				{ "action": "subagent", "resource": "*", "effect": "deny" },
 				{ "action": "subagent", "resource": "router-*", "effect": "allow" }
@@ -402,19 +410,19 @@
 		"router-explore": {
 			"mode": "subagent",
 			"color": "#eba0ac",
-			"model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+			"model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
 			"description": "Explore and understand the codebase. Use for research, tracing behavior and tasks requiring reliable reasoning."
 		},
 		"router-general": {
 			"mode": "subagent",
 			"color": "#f38ba8",
-			"model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+			"model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
 			"description": "Bounded delegated work suited to a capable secondary model: frontend changes, small fixes, routine refactors, research and self-contained implementation tasks. Prefer the primary model for substantial Go/backend, architectural, security-sensitive or high-impact work."
 		},
 		"router-quick": {
 			"mode": "subagent",
 			"color": "#f2cdcd",
-			"model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+			"model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
 			"description": "Cheap, fast retrieval and mechanical work. Use for locating files, symbols and references, gathering simple facts and other low-risk tasks that do not need deep reasoning."
 		},
 

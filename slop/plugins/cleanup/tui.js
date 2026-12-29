@@ -6,14 +6,12 @@ import { agentLabel } from "../models/agent.js";
 import { requiredProvider } from "../models/providers.js";
 
 const prompt = readFileSync(new URL("./prompt.md", import.meta.url), "utf8").trim();
-const terra = "openai/gpt-6.1-terra";
+
 const defaults = new Map([
-	["openai", terra],
-	["openrouter", "openrouter/deepseek/deepseek-v4.1-flash-1017"],
+	["openai", "openai/gpt-6.1-terra"],
+	["openrouter", "openrouter/deepseek/deepseek-v4.1-flash-1214"],
 	["llama.cpp", "llama.cpp/local-model"],
-	["solo", terra],
-	["build", terra],
-	["plan", terra],
+	["solo", "openrouter/deepseek/deepseek-v4.1-flash-1214"],
 ]);
 
 export default Plugin.define({
@@ -37,7 +35,7 @@ export default Plugin.define({
 			}
 
 			const provider = requiredProvider(agent),
-				preferred = defaults.get(agent) ?? terra,
+				preferred = defaults.get(agent) ?? "",
 				selected = ctx.ui.model.current(),
 				options = [];
 
@@ -97,6 +95,7 @@ export default Plugin.define({
 				});
 
 				sessionID = created.id;
+
 				ctx.ui.router.navigate({ type: "session", sessionID: sessionID });
 			}
 

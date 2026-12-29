@@ -11,11 +11,10 @@ const allowedModels = {
 	]),
 
 	openrouter: new Set([
-		"deepseek/deepseek-v4.1-flash-1017",
+		"deepseek/deepseek-v4.1-flash-1214",
 		"google/gemini-3.8-flash",
-		"google/gemini-4-carbon",
+		"google/gemini-4-helium",
 		"google/gemini-4-neon",
-		"inception/mercury-3",
 		"moonshotai/kimi-k3.1-pro",
 		"openai/gpt-6-luna",
 		"openai/gpt-6.2-sol-flex",
