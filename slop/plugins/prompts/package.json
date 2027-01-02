@@ -1,5 +1,5 @@
 {
-	"name": "cleanup",
+	"name": "prompts",
 	"type": "module",
 	"exports": {
 		"./tui": "./tui.js"
