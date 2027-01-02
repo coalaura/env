@@ -1246,6 +1246,35 @@ function dcr() {
 	docker compose -f "$compose_file" down && docker compose -f "$compose_file" pull && docker compose -f "$compose_file" up -d
 }
 
+# clone a given repo
+function clone() {
+	(
+		set -euo pipefail
+
+		if (( $# != 1 )); then
+			_print_error "usage: clone [owner/]repo"
+
+			return 1
+		fi
+
+		local repo="${1%.git}"
+
+		if [[ "$repo" != */* ]]; then
+			repo="coalaura/$repo"
+		fi
+
+		if [[ ! "$repo" =~ ^[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+$ || "$repo" == */. || "$repo" == */.. ]]; then
+			_print_error "invalid repository $1"
+
+			return 1
+		fi
+
+		_print_info "cloning $repo"
+
+		git clone "git@github.com:$repo.git"
+	)
+}
+
 # pull a given repo
 function pull() {
 	(

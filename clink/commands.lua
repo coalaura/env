@@ -12,6 +12,35 @@ end
 
 clink.argmatcher("git_root"):addarg(clink.dirmatches)
 
+-- clone a given repo
+commands["clone"] = function(args)
+    if not args or not args:match("^%S+$") then
+        utils.errorf("usage: clone [owner/]repo")
+
+        return
+    end
+
+    local repo = args:gsub("%.git$", "")
+
+    if not repo:find("/", 1, true) then
+        repo = string.format("coalaura/%s", repo)
+    end
+
+    local name = repo:match("^[%w_%-]+/([%w_.%-]+)$")
+
+    if not name or name == "." or name == ".." then
+        utils.errorf("invalid repository %s", args)
+
+        return
+    end
+
+    local ssh = string.format("git@github.com:%s.git", repo)
+
+    utils.printf("cloning %s", repo)
+
+    return string.format("git.exe clone %s", utils.escape_input(ssh))
+end
+
 -- pull a given repo
 commands["pull"] = function(args)
     local target_dir = args or os.getcwd()
